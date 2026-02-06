@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Oyun</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="game-bg">
+  <!--div
+    style="position: fixed; top: 60px; right: 20px; z-index: 1000; background: #000; padding: 5px; border-radius: 5px; border: 1px solid #444; color: white;">
+    <input type="checkbox" id="debugToggle">
+    <label for="debugToggle">Debug: Kolay Cevap</label>
+  </div>-->
+  <button id="exitBtn">Oyunu Bitir</button>
+
+  <div class="game-container">
+
+    <div class="board">
+      <img src="board.jpg" id="boardImg" alt="Oyun Tahtası">
+
+
+      <!-- ZAR SONUCU -->
+      <div id="diceResult">Zar: -</div>
+
+      <div id="stepInfo">
+        <p>Kırmızı Adım: <span id="redStep">0</span></p>
+        <p>Mavi Adım: <span id="blueStep">0</span></p>
+      </div>
+
+
+      <!-- ZAR BUTONU -->
+      <button id="diceBtn">Zar At</button>
+
+      <!-- KART PANELİ -->
+      <div id="cardPanel">
+        <p>Kalan Kart</p>
+        <h2>20</h2>
+      </div>
+
+      <!-- SIRA GÖSTERGESİ -->
+      <div id="turnIndicator">Sıra: <span id="currentTurnName" style="color: red;">Kırmızı</span></div>
+
+      <!-- SORU MODALI -->
+      <div id="questionModal" class="hidden">
+        <div class="modal-content">
+          <h3 id="qDifficulty">ZORLUK</h3>
+          <p id="qText">Soru buraya gelecek...</p>
+          <div id="qOptions">
+            <!-- Seçenek butonları JS ile eklenecek -->
+          </div>
+          <p id="qResult"></p>
+        </div>
+      </div>
+
+      <!-- KAZANAN MODALI -->
+      <div id="winnerModal" class="hidden">
+        <div class="modal-content" style="border-color: gold;">
+          <h1 style="color: gold; margin-bottom: 20px;">TEBRİKLER!</h1>
+          <h2 id="winnerName" style="margin-bottom: 30px;">KAZANAN: -</h2>
+          <button id="mainMenuBtn" class="option-btn" style="background: gold; color: black; font-weight: bold;">Ana
+            Menüye Dön</button>
+        </div>
+      </div>
+
+      <!-- PİYONLAR -->
+      <div class="pawn pawn1"></div>
+      <div class="pawn pawn2"></div>
+    </div>
+
+  </div>
+
+
+
+
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+</body>
+
+</html>
