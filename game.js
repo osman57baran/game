@@ -168,7 +168,8 @@ function updateTurnIndicator() {
 /* ZAR */
 diceBtn.onclick = () => {
   if (isQuestionActive) return; // Soru cevaplanmadan zar atılamaz
-
+  isQuestionActive = true; // 👈 ZARI ANINDA KİLİTLE
+  
   const dice = Math.floor(Math.random() * 6) + 1;
   let didMove = false;
 
@@ -199,7 +200,7 @@ diceBtn.onclick = () => {
 /* SORU SİSTEMİ */
 // NOTE: 'questions' array is assumed to be defined elsewhere in the document.
 function askQuestion() {
-  isQuestionActive = true;
+  //isQuestionActive = true;
   questionModal.classList.remove("hidden");
   qResult.innerText = "";
   qOptions.innerHTML = "";
@@ -363,5 +364,6 @@ makeDraggable(document.querySelector(".pawn1"));
 makeDraggable(document.querySelector(".pawn2"));
 
 */
+
 
 
