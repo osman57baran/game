@@ -50,6 +50,18 @@ npm run build      # tür denetimi ve üretim derlemesi (dist/)
 npm test           # simülasyon testleri ve iki tam bot maçı
 ```
 
+## Android APK
+
+Oyun, [Capacitor](https://capacitorjs.com) ile yerel bir Android uygulamasına sarılır. Uygulama yatay ekranda ve tam ekran açılır, oyun sırasında ekran kararmaz. Telefonun geri tuşu oyun menüsünü açar. Uygulama arka plana alınınca oyun duraklar.
+
+Gereken araçlar: Node 24+, JDK 21 ve Android SDK (`ANDROID_HOME` ya da `android/local.properties` içinde `sdk.dir`).
+
+```bash
+cd moba
+npm run apk
+# çıktı: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ## Mimari
 
 ```

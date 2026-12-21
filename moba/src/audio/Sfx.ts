@@ -33,6 +33,11 @@ export class Sfx {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
 
+  /** Uygulama arka plana geçince sesi durdur. */
+  suspend(): void {
+    if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+  }
+
   setVolume(v: number): void {
     this.volume = v;
     if (this.master) this.master.gain.value = v;
