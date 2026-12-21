@@ -2,6 +2,7 @@
  * Yetenek yapı taşları. Şampiyon yetenekleri bu yardımcılarla yazılır;
  * böylece yeni şampiyon eklemek yalnızca veri + kısa betik gerektirir.
  */
+import { dhypot, dcos } from '../core/dmath';
 import { type Vec2, vadd, vscale, vdist, vdir, vdot, vsub, distToSegment, vtoward, vnorm } from '../core/math';
 import type { World } from './World';
 import type { Unit } from './Unit';
@@ -28,10 +29,10 @@ export function alliesIn(w: World, team: Team, pos: Vec2, r: number, championsOn
 }
 
 export function enemiesInCone(w: World, team: Team, origin: Vec2, dir: Vec2, range: number, halfAngle: number, o: TargetOpts = {}): Unit[] {
-  const cos = Math.cos(halfAngle);
+  const cos = dcos(halfAngle);
   return enemiesIn(w, team, origin, range, o).filter((u) => {
     const d = vsub(u.pos, origin);
-    const l = Math.hypot(d.x, d.y);
+    const l = dhypot(d.x, d.y);
     if (l < u.radius + 0.5) return true;
     return vdot(d, dir) / l >= cos - u.radius / Math.max(l, 1) * 0.5;
   });

@@ -24,6 +24,8 @@ export class Overlay {
   private tmp = { x: 0, y: 0, behind: false };
   showDamage = true;
   private dpr = 1;
+  /** Bu cihazın oyuncusu. */
+  player: Champion | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private r: Renderer, private w: World) {
     this.ctx = canvas.getContext('2d')!;
@@ -37,7 +39,7 @@ export class Overlay {
   }
 
   handleEvents(events: GameEvent[]): void {
-    const player = this.w.player;
+    const player = this.player;
     const team = this.r.viewTeam;
     for (const e of events) {
       if (e.type === 'damage' && this.showDamage) {
@@ -71,7 +73,7 @@ export class Overlay {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     const team = this.r.viewTeam;
-    const player = this.w.player;
+    const player = this.player;
     // Can çubukları
     for (const v of this.r.views.values()) {
       const u = v.unit;

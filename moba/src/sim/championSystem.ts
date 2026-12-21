@@ -1,3 +1,4 @@
+import { dcos, dsin } from '../core/dmath';
 import { type Vec2, vdist, vdir, vtoward, vangle, vsub, vnorm, vadd, vscale } from '../core/math';
 import type { World } from './World';
 import { Champion, MAX_ITEMS, WARD_MAX_CHARGES, WARD_RECHARGE } from './Champion';
@@ -162,7 +163,7 @@ export function castAbility(w: World, c: Champion, slot: number, input: CastInpu
   if (c.mana < cost) return 'mana';
 
   let target: Unit | null = null;
-  let point: Vec2 = input.point ? { ...input.point } : vadd(c.pos, vscale({ x: Math.cos(c.facing), y: Math.sin(c.facing) }, 3));
+  let point: Vec2 = input.point ? { ...input.point } : vadd(c.pos, vscale({ x: dcos(c.facing), y: dsin(c.facing) }, 3));
   if (def.targeting === 'unit') {
     target = findTargetUnit(w, c, input, def.targetFilter ?? 'enemy', def.range);
     if (!target) return 'invalid';
@@ -185,7 +186,7 @@ export function castAbility(w: World, c: Champion, slot: number, input: CastInpu
     if (vdist(c.pos, point) > def.range) point = vtoward(c.pos, point, def.range);
   }
   let dir = vnorm(vsub(rawPoint, c.pos));
-  if (dir.x === 0 && dir.y === 0) dir = { x: Math.cos(c.facing), y: Math.sin(c.facing) };
+  if (dir.x === 0 && dir.y === 0) dir = { x: dcos(c.facing), y: dsin(c.facing) };
   if (def.targeting === 'self') point = { ...c.pos };
 
   const ctx: CastContext = {
@@ -253,7 +254,7 @@ export function useSummoner(w: World, c: Champion, idx: 0 | 1, point?: Vec2, tar
   if (!c.alive || c.summonerCd[idx] > 0) return false;
   const id = c.summoners[idx];
   const info = SUMMONER_INFO[id];
-  const p = point ?? vadd(c.pos, { x: Math.cos(c.facing) * 8, y: Math.sin(c.facing) * 8 });
+  const p = point ?? vadd(c.pos, { x: dcos(c.facing) * 8, y: dsin(c.facing) * 8 });
   switch (id) {
     case 'flash': {
       if (!c.canAct && !c.hasFlag('root')) return false;

@@ -29,12 +29,20 @@ Güneş parçalandığında iki parçası vadiye düştü ve **Kalp Kristalleri*
 | Doruk | Gök Mızrakçısı | Nişancı |
 | Vera | Kan Dansçısı | Suikastçı |
 
+## Çevrimiçi Oyun
+
+Ana menüde **🌐 Çevrimiçi Oyna** seçeneği var. Bir oyuncu **Oda Kur**'a basar ve çıkan 5 haneli kodu arkadaşlarına gönderir. Diğerleri **Odaya Katıl** ekranına bu kodu yazar. Odada en fazla 10 kişi olabilir. Herkes lobide takımını, pozisyonunu, şampiyonunu ve ikinci sihirdar büyüsünü seçer. Boş kalan yerleri botlar doldurur ve maçı odayı kuran kişi başlatır.
+
+- **Bağlantı:** Cihazlar birbirine doğrudan (WebRTC) bağlanır. PeerJS'in genel eşleştirme sunucusu yalnızca cihazları tanıştırmak için kullanılır.
+- **Senkronizasyon:** Herkes aynı simülasyonu çalıştırır, ağdan yalnızca oyuncu komutları geçer. Zaman çizelgesini kurucu yönetir. Simülasyon tarayıcıdan bağımsız, deterministik bir matematik kullanır. Her 3 saniyede bir durum özeti karşılaştırılır.
+- **Bağlantı kopması:** Bağlantısı kopan oyuncunun şampiyonunu bir bot devralır. Kurucu ayrılırsa maç herkes için biter.
+
 ## Kontroller
 
 | Masaüstü | Dokunmatik |
 |---|---|
 | Sağ tık: yürü veya saldır | Sol joystick: hareket |
-| Q W E R: yetenek (basılı tutup nişan al, bırakınca kullan) | Yetenek düğmesi: dokununca otomatik nişan alır, sürükleyince elle nişan alırsın |
+| Q W E R: yetenek (basılı tutup nişan al, bırakınca kullan) | Yetenek düğmesi: dokununca otomatik nişan alır, sürükleyince elle nişan alırsın, sabit basılı tutunca yeteneğin açıklaması görünür |
 | Ctrl + Q/W/E/R: yeteneği yükselt | + düğmesi: yeteneği yükselt |
 | D / F: sihirdar büyüleri, 4: gözcü totemi, B: eve dönüş | ⚔: en yakın hedefe saldır |
 | P: mağaza, Tab: skor tablosu, C: istatistikler, Esc: menü | |
@@ -75,7 +83,8 @@ src/
     canavar ve bot beyni)
   render/    Three.js sahnesi, prosedürel modeller, arazi, efektler,
              2B can çubukları, portreler
-  ui/        HUD, mağaza, mini harita, menüler, stil
+  net/       çevrimiçi oturum (PeerJS/WebRTC, kurucu yönetimli kilitli adım)
+  ui/        HUD, mağaza, mini harita, menüler, çevrimiçi lobi, stil
   input/     fare, klavye ve dokunmatik kontroller
   audio/     WebAudio ile üretilen ses efektleri ve müzik
   game/      oyun döngüsü (sabit adım ve ara değerleme), olay dağıtımı

@@ -40,7 +40,7 @@ export class Hud {
     el.innerHTML = `
       <div class="topbar">
         <div class="tb-team blue"><span class="tb-kills" data-k="k0">0</span><span class="tb-sub"><span data-k="t0">0</span>🏰 <span data-k="d0">0</span>🐉</span></div>
-        <div class="tb-mid"><div class="tb-time" data-k="time">00:00</div><div class="tb-kda" data-k="kda">0 / 0 / 0 · 0 CS</div></div>
+        <div class="tb-mid"><div class="tb-time" data-k="time">00:00</div>${game.net ? '<div class="tb-net" data-k="net">🌐</div>' : ''}<div class="tb-kda" data-k="kda">0 / 0 / 0 · 0 CS</div></div>
         <div class="tb-team red"><span class="tb-sub"><span data-k="d1">0</span>🐉 <span data-k="t1">0</span>🏰</span><span class="tb-kills" data-k="k1">0</span></div>
       </div>
       <div class="tb-buttons">
@@ -72,11 +72,12 @@ export class Hud {
         </div>
       </div>
       <div class="endscreen"></div>
-      <div class="pausemenu"><div class="pm-box"><h2>Duraklatıldı</h2>
+      <div class="pausemenu"><div class="pm-box"><h2>${game.net ? 'Menü' : 'Duraklatıldı'}</h2>
         <button data-act="resume">Devam Et</button>
         <button data-act="settings">Ayarlar</button>
         <button data-act="help">Kontroller</button>
-        <button data-act="surrender" class="danger">Teslim Ol</button>
+        <button data-act="surrender" class="danger">${game.net ? 'Oyundan Ayrıl' : 'Teslim Ol'}</button>
+        ${game.net ? `<p class="hint pm-net">${game.net.isHost ? 'Odanın kurucusu sensin: ayrılırsan maç herkes için biter.' : 'Ayrılırsan şampiyonunu bir bot devralır.'}</p>` : ''}
       </div></div>`;
     root.appendChild(el);
     el.querySelectorAll<HTMLElement>('[data-k]').forEach((x) => (this.$[x.dataset.k!] = x));
@@ -179,7 +180,7 @@ export class Hud {
           this.showHelp();
           break;
         case 'surrender':
-          if (confirm('Teslim olmak istediğine emin misin? Maç yenilgi olarak sayılır.')) game.surrender();
+          if (confirm(game.net ? 'Oyundan ayrılmak istediğine emin misin?' : 'Teslim olmak istediğine emin misin? Maç yenilgi olarak sayılır.')) game.surrender();
           break;
         case 'endmenu':
           game.exit();
@@ -340,6 +341,11 @@ export class Hud {
       const xpPct = p.level >= MAX_LEVEL ? 1 : p.xp / xpToNext(p.level);
       (this.$.xp as unknown as SVGCircleElement).style.strokeDashoffset = String(289 * (1 - xpPct));
       this.$.time.textContent = formatTime(w.time);
+      if (this.$.net && this.game.net) {
+        const n = this.game.net;
+        this.$.net.textContent = n.isHost ? `🌐 Kurucu · ${n.playerCount} oyuncu` : `🌐 ${n.ping} ms${n.allowedTick - w.tick > 15 ? ' · yetişiyor…' : ''}`;
+        this.$.net.classList.toggle('bad', !n.isHost && n.ping > 220);
+      }
       const t0 = p.team as 0 | 1;
       const t1 = (1 - p.team) as 0 | 1;
       this.$.k0.textContent = String(w.teams[t0].kills);

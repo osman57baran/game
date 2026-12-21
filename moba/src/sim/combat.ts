@@ -465,7 +465,7 @@ export function grantXp(w: World, c: Champion, amount: number): void {
     c.mana = Math.min(c.stats.maxMana, c.stats.maxMana * manaRatio + c.growth.maxMana);
     w.emit({ type: 'levelup', unitId: c.id, level: c.level });
     w.fx({ kind: 'levelup', pos: { ...c.pos }, followId: c.id, color: '#ffe27a' });
-    if (c.isPlayer) w.sound('levelup');
+    if (c.isPlayer) w.sound('levelup', c.pos);
   }
   if (c.level >= MAX_LEVEL) c.xp = 0;
 }

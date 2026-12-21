@@ -119,6 +119,7 @@ export function updateMovement(w: World, u: Unit, dt: number): void {
   if (u.path.length === 0) u.pathTarget = null;
 }
 
+const unitWeight = (u: Unit): number => (u.kind === 'champion' ? 4 : u.kind === 'monster' ? 10 : 1);
 const isMobile = (u: Unit) => u.kind === 'champion' || u.kind === 'minion' || u.kind === 'monster';
 
 /** Birimlerin üst üste binmesini yumuşakça engelle; yapılardan dışarı it. */
@@ -151,16 +152,23 @@ export function separateUnits(w: World): void {
         d = vlen(delta);
       }
       const overlap = minD - d;
-      // Şampiyonlar minyonlardan daha az itilir
-      let k = 0.5;
-      if (u.kind === 'champion' && o.kind !== 'champion') k = 0.15;
-      else if (u.kind !== 'champion' && o.kind === 'champion') k = 0.85;
-      if (u.moving && !o.moving) k *= 0.6;
+      // Ağırlığa göre paylaş: hafif olan daha çok itilir. Orman canavarları yalnızca
+      // birbirlerini iter; şampiyon/minyon onları yerinden oynatamaz.
+      let k: number;
+      if (u.kind === 'monster' && o.kind !== 'monster') k = 0;
+      else if (o.kind === 'monster' && u.kind !== 'monster') k = 1;
+      else {
+        const wu = unitWeight(u);
+        const wo = unitWeight(o);
+        k = wo / (wu + wo);
+        if (u.moving && !o.moving) k *= 0.6;
+      }
+      if (k === 0) continue;
       push = vadd(push, vscale(delta, (overlap * k) / d));
     }
     if (push.x !== 0 || push.y !== 0) {
       const l = vlen(push);
-      const maxPush = 0.25;
+      const maxPush = u.kind === 'champion' ? 0.4 : 0.25;
       if (l > maxPush) push = vscale(push, maxPush / l);
       const np = vadd(u.pos, push);
       if (w.nav.isWalkable(np)) u.pos = np;

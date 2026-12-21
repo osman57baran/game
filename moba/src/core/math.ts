@@ -1,3 +1,4 @@
+import { dhypot, dcos, dsin, datan2 } from './dmath';
 // Basit 2D vektör yardımcıları. Simülasyon tamamen 2D (x, y) düzlemde çalışır;
 // render katmanı y'yi 3D'de z eksenine eşler.
 
@@ -11,21 +12,21 @@ export const vcopy = (a: Vec2): Vec2 => ({ x: a.x, y: a.y });
 export const vadd = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x + b.x, y: a.y + b.y });
 export const vsub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, y: a.y - b.y });
 export const vscale = (a: Vec2, s: number): Vec2 => ({ x: a.x * s, y: a.y * s });
-export const vlen = (a: Vec2): number => Math.hypot(a.x, a.y);
-export const vdist = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.y - b.y);
+export const vlen = (a: Vec2): number => dhypot(a.x, a.y);
+export const vdist = (a: Vec2, b: Vec2): number => dhypot(a.x - b.x, a.y - b.y);
 export const vdist2 = (a: Vec2, b: Vec2): number => {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
   return dx * dx + dy * dy;
 };
 export const vnorm = (a: Vec2): Vec2 => {
-  const l = Math.hypot(a.x, a.y);
+  const l = dhypot(a.x, a.y);
   return l > 1e-9 ? { x: a.x / l, y: a.y / l } : { x: 0, y: 0 };
 };
 export const vdir = (from: Vec2, to: Vec2): Vec2 => vnorm(vsub(to, from));
 export const vlerp = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-export const vangle = (a: Vec2): number => Math.atan2(a.y, a.x);
-export const vfromAngle = (ang: number, len = 1): Vec2 => ({ x: Math.cos(ang) * len, y: Math.sin(ang) * len });
+export const vangle = (a: Vec2): number => datan2(a.y, a.x);
+export const vfromAngle = (ang: number, len = 1): Vec2 => ({ x: dcos(ang) * len, y: dsin(ang) * len });
 export const vdot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y;
 
 /** a'dan b'ye en fazla maxDist kadar ilerlenmiş nokta. */
@@ -45,7 +46,7 @@ export function distToSegment(p: Vec2, a: Vec2, b: Vec2): number {
   const len2 = abx * abx + aby * aby;
   if (len2 < 1e-9) return vdist(p, a);
   const t = clamp(((p.x - a.x) * abx + (p.y - a.y) * aby) / len2, 0, 1);
-  return Math.hypot(p.x - (a.x + abx * t), p.y - (a.y + aby * t));
+  return dhypot(p.x - (a.x + abx * t), p.y - (a.y + aby * t));
 }
 
 /** İki açının en kısa farkı (-PI..PI). */

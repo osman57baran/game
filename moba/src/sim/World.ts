@@ -1,7 +1,9 @@
+import { dcos, dsin } from '../core/dmath';
 import { type Vec2, Rng, vdist2, vdist } from '../core/math';
 import { NavGrid } from './nav/NavGrid';
 import { Pathfinder } from './nav/Pathfinder';
 import { Unit, resetUnitIds } from './Unit';
+import { resetProjectileIds } from './Projectile';
 import { Champion } from './Champion';
 import { Minion, Monster, Structure, Ward } from './units';
 import { Projectile, Zone } from './Projectile';
@@ -113,6 +115,7 @@ export class World {
 
   constructor(config: MatchConfig, nav?: NavGrid) {
     resetUnitIds();
+    resetProjectileIds();
     this.config = config;
     this.rng = new Rng(config.seed);
     this.nav = nav ?? new NavGrid();
@@ -130,7 +133,7 @@ export class World {
       const f = FOUNTAIN[slot.team];
       const idx = perTeam[slot.team]++;
       const ang = (idx / 5) * Math.PI * 0.5 + (slot.team === 0 ? -Math.PI / 2 : Math.PI / 2);
-      const pos = { x: f.x + Math.cos(ang) * 3.5, y: f.y + Math.sin(ang) * 3.5 };
+      const pos = { x: f.x + dcos(ang) * 3.5, y: f.y + dsin(ang) * 3.5 };
       const c = new Champion(def, slot.team, pos, slot.position, slot.summoners);
       c.gold = BALANCE.startGold;
       c.spawnPos = pos;
@@ -139,7 +142,7 @@ export class World {
         c.isBot = false;
         this.player = c;
       }
-      if (slot.botName && !slot.isPlayer) c.name = def.name;
+      if (slot.isPlayer && slot.botName) c.name = slot.botName.slice(0, 16);
       c.rankUp(def.skillOrder[0]);
       this.addUnit(c);
       this.champions.push(c);

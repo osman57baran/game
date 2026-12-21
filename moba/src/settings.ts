@@ -23,7 +23,7 @@ const DEFAULTS: GameSettings = {
 export function loadSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULTS, quality: isProbablyMobile() ? 'low' : 'high' };
+    if (!raw) return { ...DEFAULTS, quality: 'high' };
     return { ...DEFAULTS, ...JSON.parse(raw) };
   } catch {
     return { ...DEFAULTS };

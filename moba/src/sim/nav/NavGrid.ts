@@ -1,3 +1,4 @@
+import { dhypot } from '../../core/dmath';
 import { type Vec2, distToSegment } from '../../core/math';
 import { BASES, BRUSHES, CAMPS, JUNGLE_PATHS, JUNGLE_PATH_WIDTH, LANE_WIDTH, MAP_SIZE, RIVER, RIVER_WIDTH, laneWaypoints, LANES, type Circle } from '../../data/mapLayout';
 
@@ -146,7 +147,7 @@ export class NavGrid {
     const test = passable ? (x: number, y: number) => this.isPassableCell(x, y) : (x: number, y: number) => this.isWalkableCell(x, y);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const dist = Math.hypot(dx, dy);
+    const dist = dhypot(dx, dy);
     const steps = Math.max(1, Math.ceil(dist / 0.4));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;

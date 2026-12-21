@@ -1,3 +1,4 @@
+import { isProbablyMobile } from '../settings';
 import * as THREE from 'three';
 import type { World } from '../sim/World';
 import type { Unit } from '../sim/Unit';
@@ -64,10 +65,21 @@ export class Renderer {
   private hoverRing: THREE.Mesh;
   private moveMarker: THREE.Mesh;
   private moveMarkerT = 1;
+  /** Bu istemcinin oyuncusu (çevrimiçi modda her istemcide farklı). */
+  localPlayerId = 0;
+  private pixelRatio = 1;
+  private maxPixelRatio = 1;
+  private perfT = 0;
+  private perfFrames = 0;
+  private blobGeo = new THREE.CircleGeometry(1, 24);
+  private blobMat: THREE.MeshBasicMaterial;
 
   constructor(private canvas: HTMLCanvasElement, private world: World, settings: Settings) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.quality === 'high', powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, settings.quality === 'high' ? 2 : 1));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // Keskin görüntü: cihazın piksel yoğunluğunu kullan (FPS düşerse otomatik azaltılır).
+    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, settings.quality === 'high' ? 2 : 1.5);
+    this.pixelRatio = this.maxPixelRatio;
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.shadowMap.enabled = settings.quality === 'high';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -81,7 +93,8 @@ export class Renderer {
     this.scene.add(hemi);
     this.sun = new THREE.DirectionalLight('#fff1d6', 2.1);
     this.sun.castShadow = settings.quality === 'high';
-    this.sun.shadow.mapSize.set(2048, 2048);
+    const sm = isProbablyMobile() ? 1024 : 2048;
+    this.sun.shadow.mapSize.set(sm, sm);
     const sc = this.sun.shadow.camera;
     sc.left = -40;
     sc.right = 40;
@@ -137,7 +150,37 @@ export class Renderer {
     this.moveMarker.visible = false;
     this.scene.add(this.moveMarker);
 
+    // Birimlerin altındaki yumuşak gölge lekesi (gölgeler kapalıyken de zemine oturtur)
+    const bc = document.createElement('canvas');
+    bc.width = bc.height = 64;
+    const bg = bc.getContext('2d')!;
+    const grd = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(0,0,0,0.55)');
+    grd.addColorStop(0.6, 'rgba(0,0,0,0.3)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = grd;
+    bg.fillRect(0, 0, 64, 64);
+    this.blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false });
+
     this.resize();
+  }
+
+  /** FPS'e göre çözünürlüğü ayarla: akıcılık için düşür, rahatsa yeniden yükselt. */
+  private adaptResolution(dt: number): void {
+    this.perfT += dt;
+    this.perfFrames++;
+    if (this.perfT < 2) return;
+    const fps = this.perfFrames / this.perfT;
+    this.perfT = 0;
+    this.perfFrames = 0;
+    let next = this.pixelRatio;
+    if (fps < 40 && this.pixelRatio > 0.75) next = Math.max(0.75, this.pixelRatio - 0.25);
+    else if (fps > 57 && this.pixelRatio < this.maxPixelRatio) next = Math.min(this.maxPixelRatio, this.pixelRatio + 0.25);
+    if (next !== this.pixelRatio) {
+      this.pixelRatio = next;
+      this.renderer.setPixelRatio(next);
+      this.resize();
+    }
   }
 
   resize(): void {
@@ -175,6 +218,20 @@ export class Renderer {
       ring.position.y = 0.08;
       rig.root.add(ring);
     }
+    // Görsel ölçek: modeller okunur olsun diye simülasyon yarıçapından biraz iri çizilir.
+    const vs = u.kind === 'champion' ? 1.45 : u.kind === 'minion' ? 1.2 : u.kind === 'monster' ? 1.15 : 1;
+    if (vs !== 1) {
+      rig.root.scale.setScalar(vs);
+      rig.height *= vs;
+    }
+    if (!u.isStructure) {
+      const blob = new THREE.Mesh(this.blobGeo, this.blobMat);
+      blob.rotation.x = -Math.PI / 2;
+      blob.position.y = 0.05;
+      blob.scale.setScalar(u.radius * 1.5);
+      blob.renderOrder = 1;
+      rig.root.add(blob);
+    }
     rig.root.traverse((o) => {
       o.userData.unitId = u.id;
     });
@@ -192,7 +249,7 @@ export class Renderer {
 
   relationColor(u: Unit): string {
     if (u.team === 2) return '#ffb84d';
-    if (this.world.player && u === this.world.player) return '#ffe066';
+    if (u.id === this.localPlayerId) return '#ffe066';
     return u.team === this.viewTeam ? '#4fb4ff' : '#ff4a4a';
   }
 
@@ -247,6 +304,7 @@ export class Renderer {
   /** Her karede: alpha = ara değerleme oranı. */
   render(dt: number, alpha: number): void {
     this.time += dt;
+    this.adaptResolution(dt);
     const w = this.world;
     const seen = new Set<number>();
     for (const u of w.units) {
@@ -561,7 +619,7 @@ export class Renderer {
   }
 
   private updateBrushes(): void {
-    const p = this.world.player;
+    const p = this.world.getUnit(this.localPlayerId) as Champion | undefined;
     const inBrush = p && p.alive ? p.brush : 0;
     for (const im of this.terrain.brushMeshes) {
       const m = im.material as THREE.MeshStandardMaterial;
@@ -595,9 +653,9 @@ export class Renderer {
   }
 
   private updateCamera(): void {
-    const dist = 34 * this.zoom;
-    const height = dist * 1.12;
-    const back = dist * 0.62;
+    const dist = 25 * this.zoom;
+    const height = dist * 1.0;
+    const back = dist * 0.74;
     const sign = this.flip ? -1 : 1;
     const t = this.camTarget;
     this.camera.position.set(t.x, height, t.z + back * sign);
@@ -605,8 +663,8 @@ export class Renderer {
     this.sun.position.set(t.x - 25, 50, t.z + 15);
     this.sun.target.position.set(t.x, 0, t.z);
     if (this.scene.fog) {
-      (this.scene.fog as THREE.Fog).near = 60 * this.zoom;
-      (this.scene.fog as THREE.Fog).far = 130 * this.zoom;
+      (this.scene.fog as THREE.Fog).near = 48 * this.zoom;
+      (this.scene.fog as THREE.Fog).far = 105 * this.zoom;
     }
   }
 

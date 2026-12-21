@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BASES, BRUSHES, CAMPS, FOUNTAIN, JUNGLE_PATHS, JUNGLE_PATH_WIDTH, LANE_WIDTH, LANES, MAP_SIZE, RIVER, RIVER_WIDTH, laneWaypoints } from '../data/mapLayout';
 import type { NavGrid } from '../sim/nav/NavGrid';
 import { Rng } from '../core/math';
@@ -130,6 +131,48 @@ function paintGround(nav: NavGrid): HTMLCanvasElement {
   return blur;
 }
 
+/** Döşenebilir ayrıntı dokusu (ortalama parlaklık ~0.67 → çarpanla ~1). */
+function paintDetail(): HTMLCanvasElement {
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  const rng = new Rng(3);
+  g.fillStyle = 'rgb(170,170,170)';
+  g.fillRect(0, 0, N, N);
+  const wrap = (f: (ox: number, oy: number) => void) => {
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) f(ox, oy);
+  };
+  for (let i = 0; i < 900; i++) {
+    const x = rng.range(0, N);
+    const y = rng.range(0, N);
+    const l = rng.range(3, 9);
+    const a = rng.range(-0.6, 0.6) - Math.PI / 2;
+    const v = rng.int(120, 230);
+    g.strokeStyle = `rgba(${v},${v},${v},0.55)`;
+    g.lineWidth = rng.range(0.8, 1.8);
+    wrap((ox, oy) => {
+      g.beginPath();
+      g.moveTo(x + ox, y + oy);
+      g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l);
+      g.stroke();
+    });
+  }
+  for (let i = 0; i < 160; i++) {
+    const x = rng.range(0, N);
+    const y = rng.range(0, N);
+    const r = rng.range(1, 3.5);
+    const v = rng.int(110, 220);
+    g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+    wrap((ox, oy) => {
+      g.beginPath();
+      g.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+  return cv;
+}
+
 export interface TerrainResult {
   group: THREE.Group;
   water: THREE.Mesh[];
@@ -143,7 +186,24 @@ export function buildTerrain(nav: NavGrid, quality: 'high' | 'low'): TerrainResu
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
+  const groundMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 });
+  // Yakın plan ayrıntısı: haritanın üzerine sık tekrarlanan bir doku (çimen lifleri, çakıl) bindir.
+  const detail = new THREE.CanvasTexture(paintDetail());
+  detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
+  detail.anisotropy = 4;
+  groundMat.onBeforeCompile = (sh) => {
+    sh.uniforms.detailMap = { value: detail };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec3 dA = texture2D(detailMap, vMapUv * 60.0).rgb;
+        vec3 dB = texture2D(detailMap, vMapUv * 17.0 + 0.37).rgb;
+        diffuseColor.rgb *= mix(vec3(1.0), dA * dB * 2.2, 0.6);`,
+      );
+  };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(MAP_SIZE / 2, 0, MAP_SIZE / 2);
   ground.receiveShadow = true;
@@ -205,15 +265,18 @@ export function buildTerrain(nav: NavGrid, quality: 'high' | 'low'): TerrainResu
     }
   }
   const trunkG = new THREE.CylinderGeometry(0.25, 0.35, 1.6, 5);
-  const leafG1 = new THREE.ConeGeometry(1.6, 3.6, 6);
-  const leafG2 = new THREE.IcosahedronGeometry(1.7, 0);
+  // Çam: üst üste üç koni; yapraklı ağaç: yuvarlak taç
+  const pine = [new THREE.ConeGeometry(1.75, 2.2, 7).translate(0, -0.9, 0), new THREE.ConeGeometry(1.35, 1.9, 7).translate(0, 0.2, 0), new THREE.ConeGeometry(0.9, 1.6, 7).translate(0, 1.2, 0)];
+  const leafG1 = mergeGeometries(pine)!;
+  const crown = [new THREE.IcosahedronGeometry(1.6, 1), new THREE.IcosahedronGeometry(1.1, 1).translate(0.8, 0.6, 0.3), new THREE.IcosahedronGeometry(1.0, 1).translate(-0.7, 0.7, -0.4)];
+  const leafG2 = mergeGeometries(crown)!;
   const rockG = new THREE.DodecahedronGeometry(1.2, 0);
   const trees = near.filter((t) => t.kind !== 2);
   const rocks = near.filter((t) => t.kind === 2);
-  const trunk = new THREE.InstancedMesh(trunkG, mat('#4a3020'), trees.length);
-  const leaf1 = new THREE.InstancedMesh(leafG1, mat('#2e5a2a'), trees.filter((t) => t.kind === 0).length);
-  const leaf2 = new THREE.InstancedMesh(leafG2, mat('#3a6a30'), trees.filter((t) => t.kind === 1).length);
-  const rockM = new THREE.InstancedMesh(rockG, mat('#6a6a64', { rough: 1 }), rocks.length);
+  const trunk = new THREE.InstancedMesh(trunkG, mat('#5a3a22', { flat: true, rim: 0 }), trees.length);
+  const leaf1 = new THREE.InstancedMesh(leafG1, mat('#ffffff', { flat: true, rim: 0.12, rough: 0.9 }), trees.filter((t) => t.kind === 0).length);
+  const leaf2 = new THREE.InstancedMesh(leafG2, mat('#ffffff', { flat: true, rim: 0.12, rough: 0.9 }), trees.filter((t) => t.kind === 1).length);
+  const rockM = new THREE.InstancedMesh(rockG, mat('#7a7a72', { rough: 1, flat: true, rim: 0 }), rocks.length);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
@@ -226,12 +289,12 @@ export function buildTerrain(nav: NavGrid, quality: 'high' | 'low'): TerrainResu
     if (t.kind === 0) {
       m4.compose(new THREE.Vector3(t.x, 3.2 * t.s, t.y), q, new THREE.Vector3(t.s, t.s, t.s));
       leaf1.setMatrixAt(i1, m4);
-      leaf1.setColorAt(i1, col.setHSL(0.3 + rng.range(-0.04, 0.04), 0.45, 0.22 + rng.range(-0.05, 0.06)));
+      leaf1.setColorAt(i1, col.setHSL(0.31 + rng.range(-0.04, 0.04), 0.5, 0.2 + rng.range(-0.04, 0.06)));
       i1++;
     } else {
       m4.compose(new THREE.Vector3(t.x, 2.8 * t.s, t.y), q, new THREE.Vector3(t.s, t.s * 1.1, t.s));
       leaf2.setMatrixAt(i2, m4);
-      leaf2.setColorAt(i2, col.setHSL(0.26 + rng.range(-0.05, 0.05), 0.5, 0.25 + rng.range(-0.05, 0.06)));
+      leaf2.setColorAt(i2, col.setHSL(0.25 + rng.range(-0.05, 0.05), 0.55, 0.24 + rng.range(-0.04, 0.07)));
       i2++;
     }
   });

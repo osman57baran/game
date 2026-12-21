@@ -8,8 +8,24 @@ import type { MinionType, MonsterType } from '../sim/units';
  */
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
-export function mat(color: string, opts: { emissive?: string; emissiveIntensity?: number; metal?: number; rough?: number; transparent?: boolean; opacity?: number } = {}): THREE.MeshStandardMaterial {
-  const key = `${color}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? 0}|${opts.metal ?? 0.1}|${opts.rough ?? 0.7}|${opts.opacity ?? 1}`;
+/** Tüm stilize malzemelere hafif kenar (rim) ışığı ekler: modeller zeminden ayrışır. */
+function addRim(m: THREE.MeshStandardMaterial, strength: number): void {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.rimStrength = { value: strength };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float rimStrength;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float rimF = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6);
+        totalEmissiveRadiance += vec3(0.75, 0.85, 1.0) * rimF * rimStrength;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'rim' + strength;
+}
+
+export function mat(color: string, opts: { emissive?: string; emissiveIntensity?: number; metal?: number; rough?: number; transparent?: boolean; opacity?: number; flat?: boolean; rim?: number } = {}): THREE.MeshStandardMaterial {
+  const key = `${color}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? 0}|${opts.metal ?? 0.1}|${opts.rough ?? 0.7}|${opts.opacity ?? 1}|${opts.flat ? 1 : 0}|${opts.rim ?? 0.35}`;
   let m = matCache.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
@@ -18,10 +34,12 @@ export function mat(color: string, opts: { emissive?: string; emissiveIntensity?
       emissiveIntensity: opts.emissiveIntensity ?? 0,
       metalness: opts.metal ?? 0.1,
       roughness: opts.rough ?? 0.7,
-      flatShading: true,
+      flatShading: !!opts.flat,
       transparent: !!opts.transparent || (opts.opacity ?? 1) < 1,
       opacity: opts.opacity ?? 1,
     });
+    const rim = opts.rim ?? 0.35;
+    if (rim > 0) addRim(m, rim);
     matCache.set(key, m);
   }
   return m;
@@ -45,12 +63,19 @@ function mesh(g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, s
 }
 
 const box = (w: number, h: number, d: number) => geo(`box${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
-const cyl = (rt: number, rb: number, h: number, s = 8) => geo(`cyl${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
-const sph = (r: number, s = 10) => geo(`sph${r},${s}`, () => new THREE.SphereGeometry(r, s, Math.max(6, s - 2)));
-const cone = (r: number, h: number, s = 8) => geo(`cone${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
+const cyl = (rt: number, rb: number, h: number, s = 14) => {
+  const seg = s <= 4 ? s : Math.max(12, s);
+  return geo(`cyl${rt},${rb},${h},${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg));
+};
+const sph = (r: number, s = 18) => {
+  const seg = Math.max(14, s);
+  return geo(`sph${r},${seg}`, () => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)));
+};
+const cone = (r: number, h: number, s = 14) => geo(`cone${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
 const oct = (r: number) => geo(`oct${r}`, () => new THREE.OctahedronGeometry(r, 0));
+const capsule = (r: number, len: number) => geo(`cap${r},${len}`, () => new THREE.CapsuleGeometry(r, len, 6, 14));
 const ico = (r: number, d = 0) => geo(`ico${r},${d}`, () => new THREE.IcosahedronGeometry(r, d));
-const torus = (r: number, t: number, arc = Math.PI * 2) => geo(`tor${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, 6, 18, arc));
+const torus = (r: number, t: number, arc = Math.PI * 2) => geo(`tor${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, 10, 28, arc));
 
 export interface Rig {
   root: THREE.Group;
@@ -73,7 +98,7 @@ const SKIN = ['#e8c4a0', '#c99c74', '#8a6040', '#f0d0b8'];
 
 function limb(len: number, r: number, m: THREE.Material): THREE.Group {
   const g = new THREE.Group();
-  const l = mesh(cyl(r, r * 0.85, len, 6), m, 0, -len / 2, 0);
+  const l = mesh(capsule(r, Math.max(0.05, len - r * 2)), m, 0, -len / 2, 0);
   g.add(l);
   return g;
 }
@@ -151,9 +176,10 @@ export function buildChampion(spec: ModelSpec, seed: number): Rig {
   }
 
   // Baş
-  const headY = shoulderY + 0.32;
+  const headY = shoulderY + 0.36;
   const head = new THREE.Group();
   head.position.set(0, headY, 0);
+  head.scale.setScalar(1.2); // biraz iri baş: uzaktan okunurluk
   head.add(mesh(sph(0.24, 10), skin));
   // Gözler
   const eyeM = mat(spec.accent, { emissive: spec.accent, emissiveIntensity: 1.2 });
@@ -687,6 +713,8 @@ export function cloneMaterials(rig: Rig): void {
     let n = map.get(m);
     if (!n) {
       n = m.clone();
+      n.onBeforeCompile = m.onBeforeCompile;
+      n.customProgramCacheKey = m.customProgramCacheKey;
       map.set(m, n);
     }
     me.material = n;

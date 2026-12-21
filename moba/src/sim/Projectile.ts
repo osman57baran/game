@@ -54,6 +54,11 @@ export class Projectile {
 }
 
 let nextZoneId = 1;
+/** Yeni maçta kimlik sayaçlarını sıfırla (çevrimiçi maçta tüm cihazlar aynı kimlikleri üretsin). */
+export function resetProjectileIds(): void {
+  nextProjId = 1;
+  nextZoneId = 1;
+}
 
 export type ZoneStyle = 'fire' | 'void' | 'ice' | 'holy' | 'earth' | 'storm' | 'poison' | 'blood' | 'generic';
 

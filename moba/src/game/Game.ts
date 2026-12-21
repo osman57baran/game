@@ -7,11 +7,20 @@ import { sfx } from '../audio/Sfx';
 import type { GameSettings } from '../settings';
 import type { Champion } from '../sim/Champion';
 import type { Vec2 } from '../core/math';
-import { castAbility, startRecall, useSummoner, placeWard, buyItem, sellItem, type CastResult } from '../sim/championSystem';
+import { canBuy, type CastResult } from '../sim/championSystem';
+import { applyCommand, type Command } from '../sim/commands';
+import { worldHash, type NetSession } from '../net/Net';
 import type { CastInput } from '../sim/types';
 
 export interface GameCallbacks {
-  onExit: (result: { winner: 0 | 1 | null; world: World; surrendered: boolean }) => void;
+  onExit: (result: { winner: 0 | 1 | null; world: World; surrendered: boolean; reason?: string }) => void;
+}
+
+export interface GameOptions {
+  /** Çevrimiçi oturum (yoksa tek oyunculu). */
+  net?: NetSession;
+  /** Bu cihazın yönettiği şampiyonun yuva sırası. */
+  localSlot?: number;
 }
 
 /**
@@ -32,15 +41,19 @@ export class Game {
   private disposed = false;
   speed = 1;
   readonly player: Champion;
+  readonly net: NetSession | null;
+  private lastMoveSent = 0;
 
   constructor(
     private root: HTMLElement,
     config: MatchConfig,
     public settings: GameSettings,
     private cb: GameCallbacks,
+    opts: GameOptions = {},
   ) {
     this.world = new World(config);
-    this.player = this.world.player!;
+    this.net = opts.net ?? null;
+    this.player = opts.localSlot !== undefined ? this.world.champions[opts.localSlot] : this.world.player!;
     root.innerHTML = '';
     root.classList.add('game-root');
     const canvas = document.createElement('canvas');
@@ -50,9 +63,17 @@ export class Game {
     root.append(canvas, over);
     this.renderer = new Renderer(canvas, this.world, { quality: settings.quality });
     this.renderer.setPlayerTeam(this.player.team);
+    this.renderer.localPlayerId = this.player.id;
     this.renderer.camTarget.set(this.player.pos.x, 0, this.player.pos.y);
     this.overlay = new Overlay(over, this.renderer, this.world);
     this.overlay.showDamage = settings.showDamage;
+    this.overlay.player = this.player;
+    if (this.net) {
+      this.net.onClosed = (reason) => {
+        if (this.world.winner === null) this.leaveWithReason(reason);
+      };
+      this.net.onDesync = () => this.hud.announce('Senkron hatası', 'enemy', 'Bu cihazın maçı kurucudan farklılaştı');
+    }
     this.controls = new Controls(root, canvas, this);
     this.hud = new Hud(root, this);
     window.addEventListener('resize', this.onResize);
@@ -75,18 +96,18 @@ export class Game {
     this.last = now;
     if (dt > 0.25) dt = 0.25;
     const w = this.world;
-    if (!this.paused && !this.ended) {
+    if (this.net) this.netSteps(dt);
+    else if (!this.paused && !this.ended) {
       this.acc += dt * this.speed;
       let steps = 0;
       while (this.acc >= w.dt && steps < 8) {
-        this.controls.beforeStep();
-        this.renderer.beforeStep();
-        w.step();
-        this.renderer.afterStep();
+        this.stepOnce();
         this.acc -= w.dt;
         steps++;
       }
       if (steps >= 8) this.acc = 0;
+    }
+    if (!this.paused) {
       const events = w.drainEvents();
       this.renderer.handleEvents(events);
       this.overlay.handleEvents(events);
@@ -100,6 +121,59 @@ export class Game {
     this.overlay.draw(this.paused ? 0 : dt);
     this.hud.update(dt);
   };
+
+  private stepOnce(): void {
+    this.controls.beforeStep();
+    this.renderer.beforeStep();
+    this.world.step();
+    this.renderer.afterStep();
+  }
+
+  /** Çevrimiçi: kurucu gerçek zamanda ilerler; istemci kurucunun izin verdiği tike kadar ilerler. */
+  private netSteps(dt: number): void {
+    const net = this.net!;
+    const w = this.world;
+    if (w.winner !== null) return;
+    const apply = (list: [number, Command][]) => {
+      for (const [slot, cmd] of list) {
+        const c = w.champions[slot];
+        if (c) applyCommand(w, c, cmd);
+      }
+    };
+    if (net.isHost) {
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= w.dt && steps < 8) {
+        apply(net.takeCommands(w.tick));
+        this.stepOnce();
+        if (w.tick % 90 === 0) net.sendHash(w.tick, worldHash(w.units));
+        this.acc -= w.dt;
+        steps++;
+      }
+      if (steps >= 8) this.acc = 0;
+      if (steps > 0) net.flush(w.tick);
+    } else {
+      this.acc += dt;
+      const lag = net.allowedTick - w.tick;
+      // Geride kaldıysa (yükleme, takılma) hızlıca yetiş; normalde gerçek zamanda ilerle.
+      const maxSteps = lag > 45 ? 30 : lag > 8 ? 12 : 4;
+      let steps = 0;
+      while (w.tick < net.allowedTick && steps < maxSteps && (this.acc >= w.dt || lag > 4)) {
+        apply(net.framesFor(w.tick));
+        this.stepOnce();
+        if (w.tick % 90 === 0) net.checkHash(w.tick, worldHash(w.units));
+        this.acc = Math.max(0, this.acc - w.dt);
+        steps++;
+      }
+      if (w.tick >= net.allowedTick) this.acc = Math.min(this.acc, w.dt);
+    }
+  }
+
+  private leaveWithReason(reason: string): void {
+    if (this.disposed) return;
+    this.dispose();
+    this.cb.onExit({ winner: this.world.winner, world: this.world, surrendered: false, reason });
+  }
 
   private playSounds(events: ReturnType<World['drainEvents']>): void {
     const cam = this.renderer.camTarget;
@@ -132,73 +206,99 @@ export class Game {
   // ───────────────────────── Oyuncu komutları ─────────────────────────
 
   canCommand(): boolean {
-    return !this.paused && !this.ended && this.player.alive;
+    return !this.paused && !this.ended && this.player.alive && this.player.isPlayer;
+  }
+
+  /** Komutu uygula (tek oyunculu) ya da ağa gönder (çevrimiçi). */
+  private issue(cmd: Command): string {
+    if (this.net) {
+      this.net.sendCommand(cmd);
+      return 'ok';
+    }
+    return applyCommand(this.world, this.player, cmd);
   }
 
   move(p: Vec2): void {
     if (!this.canCommand()) return;
-    const c = this.player;
-    c.recallTimer = 0;
-    c.order = { type: 'move', dest: { ...p } };
-    c.pathTarget = null;
+    if (this.net) {
+      // Ağ trafiğini sınırla: çok sık ve neredeyse aynı hedefe hareket emirlerini birleştir.
+      const now = performance.now();
+      const o = this.player.order;
+      if (now - this.lastMoveSent < 90 && o.type === 'move' && Math.hypot(o.dest.x - p.x, o.dest.y - p.y) < 1.5) return;
+      this.lastMoveSent = now;
+    }
+    this.issue({ t: 'move', p: { x: p.x, y: p.y } });
   }
 
   attackUnit(id: number): void {
     if (!this.canCommand()) return;
-    this.player.recallTimer = 0;
-    this.player.order = { type: 'attack', targetId: id };
+    this.issue({ t: 'attack', id });
   }
 
   attackMove(p: Vec2): void {
     if (!this.canCommand()) return;
-    this.player.recallTimer = 0;
-    this.player.order = { type: 'attackMove', dest: { ...p } };
+    this.issue({ t: 'amove', p: { x: p.x, y: p.y } });
   }
 
   stop(): void {
     if (!this.canCommand()) return;
-    this.player.order = { type: 'idle' };
-    this.player.stopMoving();
+    this.issue({ t: 'stop' });
   }
 
   cast(slot: number, input: CastInput): CastResult {
     if (!this.canCommand()) return 'disabled';
-    const r = castAbility(this.world, this.player, slot, input);
+    const c = this.player;
+    // Yerel ön kontrol: hata mesajını gecikmesiz göster.
+    let r: CastResult | 'ok' = 'ok';
+    if (c.abilityRanks[slot] === 0) r = 'noRank';
+    else if (c.cooldowns[slot] > 0) r = 'cooldown';
+    else if (c.mana < c.abilityCost(slot) && !c.def.abilities[slot].noCostIf?.(c)) r = 'mana';
+    if (r === 'ok') r = this.issue({ t: 'cast', slot, input: JSON.parse(JSON.stringify(input)) as CastInput }) as CastResult;
     if (r === 'cooldown' || r === 'mana' || r === 'noRank') {
       sfx.play('error', 0.6);
       this.hud.flashMessage(r === 'mana' ? 'Yetersiz mana' : r === 'noRank' ? 'Yetenek henüz öğrenilmedi' : 'Yetenek hazır değil');
     }
-    return r;
+    return r as CastResult;
   }
 
   summoner(idx: 0 | 1, p?: Vec2, targetId?: number): void {
     if (!this.canCommand()) return;
-    if (!useSummoner(this.world, this.player, idx, p, targetId)) {
+    if (this.player.summonerCd[idx] > 0) {
       sfx.play('error', 0.5);
-      if (this.player.summonerCd[idx] > 0) this.hud.flashMessage('Sihirdar büyüsü hazır değil');
-      else this.hud.flashMessage('Geçerli hedef yok');
+      this.hud.flashMessage('Sihirdar büyüsü hazır değil');
+      return;
+    }
+    const r = this.issue({ t: 'sum', idx, p: p ? { x: p.x, y: p.y } : undefined, id: targetId });
+    if (r !== 'ok') {
+      sfx.play('error', 0.5);
+      this.hud.flashMessage('Geçerli hedef yok');
     }
   }
 
   ward(p: Vec2): void {
     if (!this.canCommand()) return;
-    if (!placeWard(this.world, this.player, p)) {
+    if (this.player.wardCharges <= 0) {
       sfx.play('error', 0.5);
       this.hud.flashMessage('Gözcü totemi yükü yok');
+      return;
     }
+    this.issue({ t: 'ward', p: { x: p.x, y: p.y } });
   }
 
   recall(): void {
     if (!this.canCommand()) return;
-    startRecall(this.world, this.player);
+    this.issue({ t: 'recall' });
   }
 
   levelUp(slot: number): void {
-    if (this.player.rankUp(slot)) sfx.play('levelup', 0.4);
+    if (this.ended || !this.player.isPlayer || !this.player.canRankUp(slot)) return;
+    this.issue({ t: 'lvl', slot });
+    sfx.play('levelup', 0.4);
   }
 
   buy(id: string): boolean {
-    const r = buyItem(this.world, this.player, id);
+    if (this.ended || !this.player.isPlayer) return false;
+    const r = canBuy(this.world, this.player, id);
     if (r !== 'ok') {
       sfx.play('error', 0.6);
       this.hud.flashMessage(
@@ -206,18 +306,23 @@ export class Game {
       );
       return false;
     }
+    this.issue({ t: 'buy', item: id });
     return true;
   }
 
   sell(slot: number): void {
-    if (!sellItem(this.world, this.player, slot)) {
+    if (this.ended || !this.player.isPlayer) return;
+    if (!this.world.canShop(this.player) || !this.player.items[slot]) {
       sfx.play('error', 0.6);
       this.hud.flashMessage('Satış yalnızca üste yapılabilir');
+      return;
     }
+    this.issue({ t: 'sell', slot });
   }
 
   setPaused(p: boolean): void {
-    this.paused = p;
+    // Çevrimiçi maç durdurulamaz: menü açıkken de oyun sürer.
+    this.paused = p && !this.net;
   }
 
   surrender(): void {
@@ -240,6 +345,7 @@ export class Game {
 
   dispose(): void {
     this.disposed = true;
+    this.net?.close();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.onResize);
     this.controls.dispose();

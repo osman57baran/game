@@ -4,6 +4,8 @@ import type { Unit } from '../sim/Unit';
 import { useTouch } from '../settings';
 import { Champion } from '../sim/Champion';
 import { MAP_SIZE } from '../data/mapLayout';
+import { abilityDescription, escapeHtml } from '../ui/text';
+import { SUMMONER_INFO } from '../sim/championSystem';
 
 const KEY_SLOTS: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3 };
 
@@ -26,6 +28,9 @@ export class Controls {
   private joyEl: HTMLElement | null = null;
   private joyKnob: HTMLElement | null = null;
   private joyTimer = 0;
+  /** Dokunmatik düğmeye basılı tutma: süre dolunca açıklama baloncuğu gösterilir. */
+  private hold: { id: number; x: number; y: number; timer: number; shown: boolean; instant: (() => void) | null } | null = null;
+  private tipEl: HTMLDivElement | null = null;
   private touchAim: { slot: number; kind: 'ability' | 'summoner' | 'ward'; id: number; cx: number; cy: number; dx: number; dy: number } | null = null;
   private attackHeld = false;
   private attackTimer = 0;
@@ -44,7 +49,10 @@ export class Controls {
     canvas.addEventListener('mouseleave', () => (this.mouse.inside = false));
     canvas.addEventListener('mouseenter', () => (this.mouse.inside = true));
     window.addEventListener('blur', this.onBlur);
-    if (this.touch) this.buildTouchUI();
+    if (this.touch) {
+      this.buildTouchUI();
+      game.renderer.zoom = 0.9; // telefonda biraz daha yakın kamera
+    }
   }
 
   private get r() {
@@ -490,22 +498,32 @@ export class Controls {
         const rect = btn.getBoundingClientRect();
         const kind: 'ability' | 'summoner' | 'ward' = btn.dataset.slot !== undefined ? 'ability' : btn.dataset.sum !== undefined ? 'summoner' : 'ward';
         const slot = Number(btn.dataset.slot ?? btn.dataset.sum ?? 0);
-        if (kind === 'ability' && this.player.def.abilities[slot].targeting === 'self') {
-          this.game.cast(slot, {});
-          return;
-        }
+        btn.setPointerCapture(e.pointerId);
+        // Anında kullanılan (nişansız) düğmeler parmak kalkınca tetiklenir; basılı tutulursa yalnızca bilgi gösterilir.
+        let instant: (() => void) | null = null;
+        if (kind === 'ability' && this.player.def.abilities[slot].targeting === 'self') instant = () => this.game.cast(slot, {});
         if (kind === 'summoner') {
           const id = this.player.summoners[slot];
-          if (id === 'heal' || id === 'barrier' || id === 'ghost' || id === 'ignite' || id === 'smite') {
-            this.game.summoner(slot as 0 | 1, this.player.pos);
-            return;
-          }
+          if (id === 'heal' || id === 'barrier' || id === 'ghost' || id === 'ignite' || id === 'smite') instant = () => this.game.summoner(slot as 0 | 1, this.player.pos);
         }
+        if (this.hold) window.clearTimeout(this.hold.timer);
+        this.hold = { id: e.pointerId, x: e.clientX, y: e.clientY, shown: false, instant, timer: window.setTimeout(() => this.showTouchTip(btn, kind, slot), 420) };
+        if (instant) return;
         this.touchAim = { slot, kind, id: e.pointerId, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, dx: 0, dy: 0 };
-        btn.setPointerCapture(e.pointerId);
         this.cancelEl!.classList.add('show');
       });
       btn.addEventListener('pointermove', (e) => {
+        const h = this.hold;
+        if (h && e.pointerId === h.id) {
+          const moved = Math.hypot(e.clientX - h.x, e.clientY - h.y);
+          if (!h.shown && moved > 14) window.clearTimeout(h.timer);
+          else if (h.shown && moved > 26) {
+            // Bilgiyi okuduktan sonra sürüklerse normal nişan almaya devam eder.
+            h.shown = false;
+            this.hideTouchTip();
+            if (this.touchAim) this.cancelEl?.classList.add('show');
+          }
+        }
         if (this.touchAim && e.pointerId === this.touchAim.id) {
           this.touchAim.dx = e.clientX - this.touchAim.cx;
           this.touchAim.dy = e.clientY - this.touchAim.cy;
@@ -517,6 +535,24 @@ export class Controls {
         if (btn.dataset.act === 'attack') {
           this.attackHeld = false;
           return;
+        }
+        const h = this.hold;
+        if (h && e.pointerId === h.id) {
+          window.clearTimeout(h.timer);
+          this.hold = null;
+          const infoOnly = h.shown;
+          this.hideTouchTip();
+          if (infoOnly) {
+            this.touchAim = null;
+            this.cancelEl!.classList.remove('show', 'hot');
+            this.r.showIndicator(null);
+            this.r.showRange(null);
+            return;
+          }
+          if (h.instant) {
+            if (e.type !== 'pointercancel') h.instant();
+            return;
+          }
         }
         const aim = this.touchAim;
         if (!aim || e.pointerId !== aim.id) return;
@@ -531,6 +567,46 @@ export class Controls {
       btn.addEventListener('pointerup', end);
       btn.addEventListener('pointercancel', end);
     });
+  }
+
+  private showTouchTip(btn: HTMLElement, kind: 'ability' | 'summoner' | 'ward', slot: number): void {
+    if (!this.hold) return;
+    this.hold.shown = true;
+    this.cancelEl?.classList.remove('show', 'hot');
+    const p = this.player;
+    let html: string;
+    if (kind === 'ability') {
+      const a = p.def.abilities[slot];
+      const rank = p.abilityRanks[slot];
+      const cd = a.cooldown[Math.max(0, rank - 1)];
+      const cost = a.cost[Math.max(0, rank - 1)];
+      html = `<h4>${escapeHtml(a.name)} <small>${['Q', 'W', 'E', 'R'][slot]} · Rütbe ${rank}/${slot === 3 ? 3 : 4}</small></h4><div class="tip-meta">Bekleme ${cd} sn${cost ? ` · ${cost} mana` : ''} · Menzil ${a.range || a.radius || 0}</div><p>${abilityDescription(a, p, slot)}</p>${rank === 0 ? '<p class="hint">Öğrenmek için + düğmesine dokun.</p>' : ''}`;
+    } else if (kind === 'summoner') {
+      const info = SUMMONER_INFO[p.summoners[slot]];
+      html = `<h4>${info.icon} ${info.name} <small>Sihirdar büyüsü · ${info.cd} sn</small></h4><p>${info.desc}</p>`;
+    } else {
+      html = `<h4>👁 Gözcü Totemi <small>${p.wardCharges} hak</small></h4><p>Yerleştirildiği alanı 90 saniye boyunca aydınlatır. Hak 60 saniyede bir dolar (en fazla 2).</p>`;
+    }
+    if (!this.tipEl) {
+      this.tipEl = document.createElement('div');
+      this.tipEl.className = 'touch-tip';
+      this.root.appendChild(this.tipEl);
+    }
+    const t = this.tipEl;
+    t.innerHTML = html;
+    t.style.display = 'block';
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(320, window.innerWidth - 16);
+    t.style.width = `${w}px`;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    t.style.left = `${left}px`;
+    t.style.setProperty('--ax', `${Math.max(14, Math.min(w - 14, r.left + r.width / 2 - left))}px`);
+    t.style.bottom = `${window.innerHeight - r.top + 12}px`;
+    navigator.vibrate?.(15);
+  }
+
+  private hideTouchTip(): void {
+    if (this.tipEl) this.tipEl.style.display = 'none';
   }
 
   private updateJoy(x: number, y: number): void {

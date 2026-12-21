@@ -1,3 +1,4 @@
+import { dhypot } from '../core/dmath';
 import type { World } from './World';
 import { Minion, Monster, Structure, type MinionType } from './units';
 import type { Champion } from './Champion';
@@ -85,7 +86,7 @@ export class Spawner {
           const next = wps[1];
           const dx = next.x - start.x;
           const dy = next.y - start.y;
-          const l = Math.hypot(dx, dy) || 1;
+          const l = dhypot(dx, dy) || 1;
           // Sırayla arkaya diz
           const back = i * 1.4;
           const side = ((i % 2) - 0.5) * 1.2;

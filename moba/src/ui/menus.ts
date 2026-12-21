@@ -10,6 +10,8 @@ import { sfx } from '../audio/Sfx';
 import { HELP_HTML } from './Hud';
 import { Rng } from '../core/math';
 import { ITEM_BY_ID } from '../data/items';
+import { OnlineScreen } from './online';
+import type { NetSession } from '../net/Net';
 
 export const LORE = {
   title: 'Kristal Vadisi',
@@ -47,6 +49,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
 
 export interface MenuCallbacks {
   onStart: (config: MatchConfig) => void;
+  onStartOnline: (config: MatchConfig, slot: number, net: NetSession) => void;
 }
 
 /** Ana menü ve alt ekranlar. */
@@ -65,7 +68,13 @@ export class Menus {
     this.screen.style.display = 'none';
   }
 
+  private onlineScreen: OnlineScreen | null = null;
+
   private set(content: HTMLElement): void {
+    if (this.onlineScreen && this.onlineScreen.el !== content) {
+      this.onlineScreen.dispose();
+      this.onlineScreen = null;
+    }
     this.screen.innerHTML = '';
     const bg = el('div', 'menu-bg', '<div class="crystal c1"></div><div class="crystal c2"></div><div class="sparks"></div>');
     this.screen.append(bg, content);
@@ -77,7 +86,8 @@ export class Menus {
       'main-menu',
       `<div class="logo"><div class="logo-sub">ŞAFAK · GECE</div><h1>KRİSTAL VADİSİ</h1><div class="logo-tag">5'e 5 · Gerçek Zamanlı Arena Savaşı</div></div>
       <div class="menu-buttons">
-        <button class="primary big" data-go="select">⚔ Oyna</button>
+        <button class="primary big" data-go="select">⚔ Botlara Karşı Oyna</button>
+        <button class="primary" data-go="online">🌐 Çevrimiçi Oyna</button>
         <button data-go="story">📜 Hikaye</button>
         <button data-go="champs">🛡 Şampiyonlar</button>
         <button data-go="help">❔ Nasıl Oynanır</button>
@@ -91,12 +101,25 @@ export class Menus {
       sfx.unlock();
       sfx.play('buy', 0.4);
       if (go === 'select') this.champSelect();
+      else if (go === 'online') this.online();
       else if (go === 'story') this.story();
       else if (go === 'champs') this.gallery();
       else if (go === 'help') this.help();
       else if (go === 'settings') openSettings(this.screen, this.settings, () => {});
     });
     this.set(box);
+  }
+
+  online(): void {
+    const scr = new OnlineScreen({
+      onBack: () => this.mainMenu(),
+      onStart: (config, slot, net) => {
+        this.onlineScreen = null; // oturum artık oyuna ait
+        this.cb.onStartOnline(config, slot, net);
+      },
+    });
+    this.set(scr.el);
+    this.onlineScreen = scr;
   }
 
   private backBar(title: string): HTMLElement {
