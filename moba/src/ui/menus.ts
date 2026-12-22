@@ -301,6 +301,8 @@ export function buildMatch(champId: string, team: 0 | 1, position: Position, sum
 }
 
 /** Ayarlar penceresi. */
+const CAM_HEIGHTS: [string, number][] = [['Yakın', 0.8], ['Normal', 1], ['Yüksek', 1.18], ['Çok yüksek', 1.36]];
+
 export function openSettings(parent: HTMLElement, s: GameSettings, onChange: (s: GameSettings) => void): void {
   const d = el('div', 'modal');
   const render = () => {
@@ -311,6 +313,7 @@ export function openSettings(parent: HTMLElement, s: GameSettings, onChange: (s:
       <div class="row"><span>Yetenek kullanımı</span><div class="chips"><button class="chip ${s.castMode === 'indicator' ? 'on' : ''}" data-cast="indicator">Göstergeli (bas-bırak)</button><button class="chip ${s.castMode === 'quick' ? 'on' : ''}" data-cast="quick">Hızlı</button></div></div>
       <div class="row"><span>Dokunmatik kontroller</span><div class="chips">${(['auto', 'on', 'off'] as const).map((t) => `<button class="chip ${s.touchControls === t ? 'on' : ''}" data-touch="${t}">${t === 'auto' ? 'Otomatik' : t === 'on' ? 'Açık' : 'Kapalı'}</button>`).join('')}</div></div>
       <div class="row"><span>Hasar sayıları</span><div class="chips"><button class="chip ${s.showDamage ? 'on' : ''}" data-dmg="1">Açık</button><button class="chip ${!s.showDamage ? 'on' : ''}" data-dmg="0">Kapalı</button></div></div>
+      <div class="row"><span>Kamera yüksekliği</span><div class="chips">${CAM_HEIGHTS.map(([n, v]) => `<button class="chip ${s.cameraHeight === v ? 'on' : ''}" data-height="${v}">${n}</button>`).join('')}</div></div>
       <div class="row"><span>Kamera kilidi</span><div class="chips"><button class="chip ${s.cameraLocked ? 'on' : ''}" data-cam="1">Kilitli</button><button class="chip ${!s.cameraLocked ? 'on' : ''}" data-cam="0">Serbest</button></div></div>
       <p class="hint">Grafik kalitesi ve dokunmatik kontroller bir sonraki maçta uygulanır.</p>
       <button class="primary" data-close>Tamam</button></div>`;
@@ -338,6 +341,7 @@ export function openSettings(parent: HTMLElement, s: GameSettings, onChange: (s:
     else if (t.dataset.cast) s.castMode = t.dataset.cast as GameSettings['castMode'];
     else if (t.dataset.touch) s.touchControls = t.dataset.touch as GameSettings['touchControls'];
     else if (t.dataset.dmg) s.showDamage = t.dataset.dmg === '1';
+    else if (t.dataset.height) s.cameraHeight = Number(t.dataset.height);
     else if (t.dataset.cam) s.cameraLocked = t.dataset.cam === '1';
     else return;
     commit();

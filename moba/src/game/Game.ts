@@ -62,6 +62,7 @@ export class Game {
     over.className = 'overlay-canvas';
     root.append(canvas, over);
     this.renderer = new Renderer(canvas, this.world, { quality: settings.quality });
+    this.renderer.camHeight = settings.cameraHeight;
     this.renderer.setPlayerTeam(this.player.team);
     this.renderer.localPlayerId = this.player.id;
     this.renderer.camTarget.set(this.player.pos.x, 0, this.player.pos.y);
@@ -341,6 +342,7 @@ export class Game {
     sfx.setVolume(s.volume);
     sfx.setMusicVolume(s.music);
     this.controls.cameraLocked = s.cameraLocked;
+    this.renderer.camHeight = s.cameraHeight;
   }
 
   dispose(): void {

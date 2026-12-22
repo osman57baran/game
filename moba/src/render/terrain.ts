@@ -299,7 +299,7 @@ export function buildTerrain(nav: NavGrid, quality: Quality): TerrainResult {
   // Çeşme platformları
   FOUNTAIN.forEach((f, i) => {
     const c = i === 0 ? '#58c4ff' : '#ff4a78';
-    const plat = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.7, 0.3, 40), new THREE.MeshStandardMaterial({ color: i === 0 ? '#a8b0bc' : '#5a4862', roughness: 0.6 }));
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.7, 0.3, 40), new THREE.MeshStandardMaterial({ color: i === 0 ? '#69717f' : '#4a3a52', roughness: 0.6 }));
     plat.position.set(f.x, 0.02, f.y);
     plat.receiveShadow = true;
     group.add(plat);

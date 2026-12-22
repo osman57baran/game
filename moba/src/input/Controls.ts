@@ -51,7 +51,6 @@ export class Controls {
     window.addEventListener('blur', this.onBlur);
     if (this.touch) {
       this.buildTouchUI();
-      game.renderer.zoom = 0.9; // telefonda biraz daha yakın kamera
     }
   }
 

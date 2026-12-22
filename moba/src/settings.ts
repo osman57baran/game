@@ -7,6 +7,8 @@ export interface GameSettings {
   showDamage: boolean;
   castMode: 'indicator' | 'quick';
   cameraLocked: boolean;
+  /** Kamera yüksekliği çarpanı. */
+  cameraHeight: number;
   touchControls: 'auto' | 'on' | 'off';
 }
 
@@ -19,6 +21,7 @@ const DEFAULTS: GameSettings = {
   showDamage: true,
   castMode: 'indicator',
   cameraLocked: true,
+  cameraHeight: 1,
   touchControls: 'auto',
 };
 

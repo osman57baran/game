@@ -62,6 +62,8 @@ export class Renderer {
   /** Kamera hedefi (dünya koordinatı). */
   camTarget = new THREE.Vector3(30, 0, 200);
   zoom = 1;
+  /** Ayarlardaki kamera yüksekliği çarpanı. */
+  camHeight = 1;
   /** Oyuncunun takımı (görüş). */
   viewTeam: Team = 0;
   flip = false;
@@ -420,7 +422,7 @@ export class Renderer {
     root.visible = visible;
     if (!visible) return;
     // Ekran dışındaki birimin gövdesini ne çiz ne de canlandır
-    const reach = (u.isStructure ? 44 : 36) * this.zoom * Math.max(1, this.camera.aspect * 0.62);
+    const reach = (u.isStructure ? 50 : 41) * this.zoom * this.camHeight * Math.max(1, this.camera.aspect * 0.62);
     rig.body.visible = Math.abs(root.position.x - this.camTarget.x) < reach && Math.abs(root.position.z - this.camTarget.z) < reach;
 
     // Görünmezlik (dost için yarı saydam) ve vuruş parlaması
@@ -644,8 +646,8 @@ export class Renderer {
   }
 
   private updateCamera(): void {
-    // Küçük ekranda kahramanlar okunur kalsın diye kamera yaklaşır
-    const dist = (this.canvas.clientHeight < 520 ? 19.5 : 23.5) * this.zoom;
+    const zoom = this.zoom * this.camHeight;
+    const dist = 27 * zoom;
     const height = dist * 1.0;
     const back = dist * 0.74;
     const sign = this.flip ? -1 : 1;
@@ -653,7 +655,7 @@ export class Renderer {
     this.camera.position.set(t.x, height, t.z + back * sign);
     this.camera.lookAt(t.x, 0, t.z - 2 * sign);
     // Gölge haritasını doku adımına kilitle: kamera kayarken gölgeler titremez
-    const span = 30 * this.zoom * Math.max(1, Math.min(1.35, this.camera.aspect * 0.62));
+    const span = 33 * zoom * Math.max(1, Math.min(1.35, this.camera.aspect * 0.62));
     const sc = this.sun.shadow.camera;
     if (sc.right !== span) {
       sc.left = sc.bottom = -span;
@@ -668,8 +670,8 @@ export class Renderer {
     this.sun.position.set(sx - 30, 52, sz + 24);
     this.sun.target.position.set(sx, 0, sz);
     if (this.scene.fog) {
-      (this.scene.fog as THREE.Fog).near = 44 * this.zoom;
-      (this.scene.fog as THREE.Fog).far = 110 * this.zoom;
+      (this.scene.fog as THREE.Fog).near = 50 * zoom;
+      (this.scene.fog as THREE.Fog).far = 125 * zoom;
     }
   }
 
