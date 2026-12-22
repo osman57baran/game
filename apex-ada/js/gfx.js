@@ -9,9 +9,9 @@ const NOI=(()=>{const n=256,d=new Uint8Array(n*n);let a=12345;for(let i=0;i<n*n;
     `+c.slice(b+6);
   C.shadowmap_pars_fragment='#ifndef FRM\n#define FRM\nuniform float uFrm;\n#endif\n'+c;}
 export const U={uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uAmbUp:{value:new THREE.Color()},uAmbDn:{value:new THREE.Color()},
-  uFog:{value:.00022},uTime:{value:0},uWet:{value:0},uNight:{value:0},uVis:{value:null},uShC:{value:new THREE.Vector3()},uHgt:{value:null},uT1:{value:null},uDepth:{value:null},uSky:{value:null},uLamp:{value:new THREE.Color(1,.62,.3)},uWind:{value:.5},uShR:{value:50},uNoi:{value:NOI},uFrm:{value:0},uBio:{value:0},uCloud:{value:0},uDet:{value:1}};
+  uFog:{value:.00022},uTime:{value:0},uWet:{value:0},uNight:{value:0},uVis:{value:null},uShC:{value:new THREE.Vector3()},uHgt:{value:null},uT1:{value:null},uDepth:{value:null},uSky:{value:null},uLamp:{value:new THREE.Color(1,.62,.3)},uWind:{value:.5},uShR:{value:50},uNoi:{value:NOI},uFrm:{value:0},uBio:{value:0},uCloud:{value:0},uDet:{value:1},uTrk:{value:0}};
 export const GL_COMMON=`
-uniform vec3 uSun,uSunCol,uHor,uAmbUp,uAmbDn,uShC,uLamp;uniform float uFog,uTime,uWet,uNight,uShR,uBio,uCloud,uDet;uniform sampler2D uVis,uNoi;
+uniform vec3 uSun,uSunCol,uHor,uAmbUp,uAmbDn,uShC,uLamp;uniform float uFog,uTime,uWet,uNight,uShR,uBio,uCloud,uDet,uTrk;uniform sampler2D uVis,uNoi;
 #ifndef FRM
 #define FRM
 uniform float uFrm;

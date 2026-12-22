@@ -7,6 +7,10 @@ export const SPECS={
   apex:{name:'Apex GT',desc:'Dengeli · arkadan itiş',mass:1430,power:1,peakNm:610,red:8200,gears:[3.1,2.12,1.6,1.27,1.04,.86],final:3.55,front:0,cda:.66,cla:1.5,mu:1.16,rearMu:1.05,brake:1,brakeBias:.62},
   storm:{name:'Apex Storm',desc:'Dört çeker · en iyi tutuş',mass:1560,power:1.08,peakNm:690,red:7800,gears:[3.0,2.1,1.58,1.24,1.0,.82],final:3.45,front:.38,cda:.69,cla:2.2,mu:1.22,rearMu:1.03,brake:1.05,brakeBias:.6},
   kaze:{name:'Apex Kaze',desc:'Drift ayarı · 700 bg',mass:1340,power:1.15,peakNm:720,red:8400,gears:[2.9,2.05,1.58,1.28,1.06,.9],final:3.8,front:0,cda:.7,cla:1.0,mu:1.13,rearMu:.97,brake:.95,brakeBias:.66,drift:true},
+  panter:{name:'Apex Panter',desc:'V8 kas arabası · uzun burun',body:'panter',mass:1720,power:1.12,peakNm:760,red:6900,gears:[2.75,1.9,1.42,1.12,.9,.74],final:3.35,front:0,cda:.78,cla:.7,mu:1.10,rearMu:1.05,brake:1,brakeBias:.62,geo:{xf:.83,xr:.84,zf:1.45,zr:-1.38}},
+  pire:{name:'Apex Pire',desc:'Hafif hatchback · çevik',body:'pire',mass:1190,power:.92,peakNm:430,red:7600,gears:[3.3,2.2,1.62,1.26,1.02,.84],final:3.75,front:.5,cda:.70,cla:.8,mu:1.15,rearMu:1.04,brake:1,brakeBias:.62,geo:{xf:.79,xr:.79,zf:1.30,zr:-1.27}},
+  yayla:{name:'Apex Yayla',desc:'Dört çeker SUV · arazide güçlü',body:'yayla',mass:2050,power:1.05,peakNm:820,red:6600,gears:[3.1,2.0,1.45,1.12,.88,.72],final:3.4,front:.45,cda:.95,cla:.4,mu:1.07,rearMu:1.04,brake:1.15,brakeBias:.6,off:1.3,geo:{xf:.85,xr:.85,zf:1.43,zr:-1.42}},
+  formula:{name:'Apex Formula',desc:'F1 tarzı · 1000 bg, dev yere basma',body:'formula',f1:true,mass:800,power:1.12,peakNm:640,red:12500,gears:[3.2,2.52,2.06,1.74,1.48,1.28,1.12,.98],final:5,front:0,cda:1.12,cla:4.1,mu:1.52,rearMu:1.09,brake:1.75,brakeBias:.57,sh:.035,geo:{xf:.80,xr:.77,zf:1.86,zr:-1.70,k:165000,c:6400},box:[.98,2.75,-2.35]},
 };
 const SURF=[{mu:1,rr:.012,b:0},{mu:.72,rr:.05,b:.012},{mu:.58,rr:.075,b:.02},{mu:.5,rr:.14,b:.018},{mu:.7,rr:.05,b:.03}];
 const curve=x=>x<.12?.45+x*2:x<.62?lerp(.69,1,smooth(.12,.62,x)):lerp(1,.8,smooth(.62,1.02,x));
@@ -20,9 +24,9 @@ export class Vehicle{
     const h=.40;this.cg=h;
     this.wheels=[[.90,1.485],[-.90,1.485],[.905,-1.314],[-.905,-1.314]].map(([x,z],i)=>({x,z,y:.384-h,r:.362,w:0,ang:0,c:0,pc:0,load:0,sx:0,sy:0,rho:0,type:0,ground:0,contact:false,cx:0,cy:0,cz:0,front:i<2,steer:0,q:{},brT:0}));
     this.wheels.forEach(w=>{const zf=w.front;w.k=zf?62000:66000;w.cC=zf?4300:4600;w.cR=zf?5600:6000;});
-    this.steer=0;this.gear=1;this.rpm=900;this.shift=0;this.thr=0;this.brk=0;this.inp={steer:0,thr:0,brk:0,hand:0};
+    this.setSpec(spec);this.steer=0;this.gear=1;this.rpm=900;this.shift=0;this.thr=0;this.brk=0;this.inp={steer:0,thr:0,brk:0,hand:0};
     this.assist={abs:true,tcs:1,esc:1,steer:.75};this.wet=0;this.acc=0;this.speed=0;this.beta=0;this.onRoad=true;this.airT=0;this.hits=[];this.lsd=0;this.reverse=false;this.manual=false;this.limiter=0;this.near={road:null};this.tick=0;this.ax=0;this.ay=0;this.boost=1;this.parked=false;}
-  setSpec(s){this.s=s;const m=this.m=s.mass;this.I=[m*1.28,m*1.45,m*.40];}
+  setSpec(s){this.s=s;const m=this.m=s.mass;const g=this.g=s.geo||{xf:.9,xr:.905,zf:1.485,zr:-1.314};if(this.wheels)this.wheels.forEach((w,i)=>{w.x=(i<2?g.xf:g.xr)*(i&1?-1:1);w.z=i<2?g.zf:g.zr;w.k=g.k||(i<2?62000:66000)*Math.max(1,m/1560);w.cC=g.c||(i<2?4300:4600);w.cR=(g.c||(i<2?4300:4600))*1.3;w.o=g.k?m*2.45/g.k/.93:.055;});const b=s.box||[1.02,2.1,-1.8];this.cor=[[b[0],b[1]],[-b[0],b[1]],[b[0],b[2]],[-b[0],b[2]]];this.I=[m*1.28,m*1.45,m*.40];}
   reset(x,y,z,yaw){this.p=[x,y+this.cg+.05,z];this.q=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];this.v=[0,0,0];this.om=[0,0,0];this.wheels.forEach(w=>{w.w=0;w.c=w.pc=.05;w.nx=undefined;w.sx=w.sy=w.rho=w.slipV=0;});this.acc=0;this.airT=0;this.flip=0;this.ax=this.ay=0;this.shift=0;this.gear=1;this.steer=0;this.reverse=false;this.rot();
     // zemine yatır
     const q={};const f=this.w.surface(x+this.R[2]*1.4,z+this.R[8]*1.4,q).y,b=this.w.surface(x-this.R[2]*1.4,z-this.R[8]*1.4,q).y;const pitch=-Math.atan2(f-b,2.8);this.q=qmul(this.q,[Math.sin(pitch/2),0,0,Math.cos(pitch/2)]);this.p[1]=(f+b)/2+this.cg+.03;this.rot();}
@@ -41,7 +45,7 @@ export class Vehicle{
     this.thr+=clamp(thr-this.thr,-dt*9,dt*6);this.brk+=clamp(brk-this.brk,-dt*14,dt*8);
     // --- direksiyon: hedef = hıza göre kayma açısı + otomatik karşı direksiyon
     const wr=om[0]*ux+om[1]*uy+om[2]*uz; // yaw hızı (sola +)
-    const vfront=vl+wr*1.485,bf=vf>2.5?Math.atan2(vfront,vf):0;
+    const vfront=vl+wr*this.g.zf,bf=vf>2.5?Math.atan2(vfront,vf):0;
     const peak=.105+ (this.wet?.02:0),kT=this.assist.steer>.5?lerp(1,.36,smooth(.5,.95,this.thr)*smooth(2.5,6.5,Math.abs(vf))*smooth(17,11,Math.abs(vf))):1,maxA=lerp(.56,peak*1.18,smooth(3,34,Math.abs(vf)))*kT;
     const as=vf>4?this.assist.steer*smooth(4,11,vf):0;
     let tgt=I.steer*lerp(lerp(.56,.11,smooth(4,60,Math.abs(vf)))*kT,maxA,Math.max(as,.4))+bf*as*lerp(1,.96,Math.abs(I.steer));
@@ -83,7 +87,7 @@ export class Vehicle{
       const gy=w.gy-((px-w.gx)*w.nx+(pz-w.gz)*w.nz)/w.ny;w.ground=gy;
       const su=SURF[w.type];const bump=su.b?Math.sin(px*2.9+pz*1.3)*Math.sin(pz*3.7-px*.7)*su.b:0;
       const gap=(py-gy-bump)*w.ny; // merkez-zemin dik uzaklık
-      const comp=(w.r-gap)+.055;w.pc=w.c;w.c=clamp(comp,-.09,.2);w.contact=comp>-.09;
+      const comp=(w.r-gap)+w.o;w.pc=w.c;w.c=clamp(comp,-.09,.2);w.contact=comp>-.09;
       if(!w.contact){w.load=0;w.cv=0;continue;}
       grounded++;
       const pvx=v[0]+om[1]*oz-om[2]*oy,pvy=v[1]+om[2]*ox-om[0]*oz,pvz=v[2]+om[0]*oy-om[1]*ox;const vn=pvx*w.nx+pvy*w.ny+pvz*w.nz;w.vx=pvx;w.vy=pvy;w.vz=pvz;w.vn=vn;
@@ -97,7 +101,7 @@ export class Vehicle{
     const wetMu=1-.27*this.wet;let maxRho=0,road=0;
     for(let i=0;i<4;i++){const w=W[i];const su=SURF[w.type];const dr=w.front?s.front/2:(1-s.front)/2;
       let TT=T*dr+(i===2?lr:i===3?-lr:i===0?lf:-lf);
-      const hand=!w.front&&I.hand?I.hand*3300:0;const bias=w.front?s.brakeBias:1-s.brakeBias;let BT=this.brk*7200*s.brake*bias*(w.front?1:1);
+      const hand=!w.front&&I.hand?I.hand*3300:0;const bias=w.front?s.brakeBias:1-s.brakeBias;let BT=this.brk*7200*s.brake*(s.f1?1+sp*sp*.0002:1)*bias*(w.front?1:1);
       if(this.assist.abs&&BT>0&&Math.abs(vf)>2.5){const l=-w.sx*sign(vf);w.ab=lerp(w.ab??1,l>.115?clamp(1-(l-.115)*9,.05,1):1,.25);BT*=w.ab;}else w.ab=1;
       BT+=hand;
       const inertia=1.5+(dr>0?.11*ratio*ratio*dr*(1-I.hand):0);
@@ -112,7 +116,7 @@ export class Vehicle{
       const cvx=v[0]+om[1]*rz-om[2]*ry,cvy=v[1]+om[2]*rx-om[0]*rz,cvz=v[2]+om[0]*ry-om[1]*rx;
       const vL=cvx*dx+cvy*dy+cvz*dz,vS=cvx*sx+cvy*sy+cvz*sz;
       const den=Math.max(Math.abs(vL),Math.abs(w.w*w.r)*.35,2.6),F0=this.m*G/4;
-      const muB=s.mu*(w.front?1:s.rearMu)*su.mu*(w.type===0?wetMu:1-.12*this.wet)*(1-.075*clamp(w.load/F0-1,-1,2.2));
+      const muB=s.mu*(w.front?1:s.rearMu)*(w.type?Math.min(1.1,su.mu*(s.off||1)*(s.f1?.62:1)):1)*(w.type===0?wetMu:1-.12*this.wet)*(1-.075*clamp(w.load/F0-1,-1,2.2));
       const px_=w.type===0?.1:.2,py_=(w.type===0?.125:.22);
       const kx=(w.w*w.r-vL)/den,ky=vS/den;w.sx=kx;w.sy=ky;
       let ax=kx/px_,ay=ky/py_;const rho=Math.hypot(ax,ay)+1e-6;const D=muB*w.load,m=mf(rho)*D/rho;
@@ -148,7 +152,7 @@ export class Vehicle{
     const l=1/Math.hypot(...n);for(let i=0;i<4;i++)Q[i]=n[i]*l;this.rot();
     if(this.tick%2===0)this.collide(H*2);
   }
-  doShift(d){this.gear=clamp(this.gear+d,1,this.s.gears.length);this.shift=d>0?.11:.09;this.shifted=d;}
+  doShift(d){this.gear=clamp(this.gear+d,1,this.s.gears.length);this.shift=this.s.sh||(d>0?.11:.09);this.shifted=d;}
   impulse(px,py,pz,nx,ny,nz,e,mu){ // dünya noktası, normal, geri sekme
     const rx=px-this.p[0],ry=py-this.p[1],rz=pz-this.p[2],v=this.v,o=this.om;const cx=v[0]+o[1]*rz-o[2]*ry,cy=v[1]+o[2]*rx-o[0]*rz,cz=v[2]+o[0]*ry-o[1]*rx;const vn=cx*nx+cy*ny+cz*nz;if(vn>=0)return 0;
     const cr=(rz*nx-rx*nz);const inv=1/this.m+cr*cr/this.I[1];const j=-(1+e)*vn/inv;
@@ -156,7 +160,7 @@ export class Vehicle{
     const jx=nx*j-tx/tl*jt,jz=nz*j-tz/tl*jt;v[0]+=jx/this.m;v[2]+=jz/this.m;v[1]+=ny*j/this.m*.5;o[1]+=(rz*jx-rx*jz)/this.I[1]*.75;return -vn;}
   collide(dt){const R=this.R,p=this.p,w=this.w,q=this.near;
     w.near(p[0],p[2],q);
-    const corner=[[1.02,2.1],[-1.02,2.1],[1.02,-1.8],[-1.02,-1.8]];
+    const corner=this.cor;
     if(q.road&&q.ad<q.road.half+7){const r=q.road,side=q.d>0?1:-1;if(w.rail(r,q.i,side)){const L=r.half+1.15;
       for(const c of corner){const x=p[0]+R[0]*c[0]+R[2]*c[1],z=p[2]+R[6]*c[0]+R[8]*c[1],y=p[1]+R[3]*c[0]+R[5]*c[1];
         const rd=-(x-r.x[q.i])*q.tz+(z-r.z[q.i])*q.tx;const inside=Math.abs(q.d)<L+.2;const pen=inside?rd*side-L:L+.25-rd*side;
@@ -172,10 +176,10 @@ export class Vehicle{
     const gy=w.surface(p[0],p[2],this._q??(this._q={})).y;if(p[1]<gy+.18){p[1]=gy+.18;if(this.v[1]<0){if(this.v[1]<-3)this.hits.push({k:3,v:-this.v[1],x:p[0],y:gy,z:p[2],nx:0,nz:0});this.v[1]*=-.1;}this.v[0]*=.998;this.v[2]*=.998;}
   }
   circle(x,z,rad,kind){const R=this.R,p=this.p;if((x-p[0])**2+(z-p[2])**2>16)return;
-    for(const o of[1.35,.2,-1]){const cx=p[0]+R[2]*o,cz=p[2]+R[8]*o,dx=cx-x,dz=cz-z,d=Math.hypot(dx,dz),m=rad+.93-d;if(m>0){const nx=dx/(d||1),nz=dz/(d||1);p[0]+=nx*m*.6;p[2]+=nz*m*.6;const h=this.impulse(x+nx*rad,p[1],z+nz*rad,nx,0,nz,.1,.25);if(h>.6)this.hits.push({k:kind,v:h,x:x+nx*rad,y:p[1],z:z+nz*rad,nx,nz});}}}
+    for(const o of[this.cor[0][1]-.75,.2,this.cor[2][1]+.8]){const cx=p[0]+R[2]*o,cz=p[2]+R[8]*o,dx=cx-x,dz=cz-z,d=Math.hypot(dx,dz),m=rad+.93-d;if(m>0){const nx=dx/(d||1),nz=dz/(d||1);p[0]+=nx*m*.6;p[2]+=nz*m*.6;const h=this.impulse(x+nx*rad,p[1],z+nz*rad,nx,0,nz,.1,.25);if(h>.6)this.hits.push({k:kind,v:h,x:x+nx*rad,y:p[1],z:z+nz*rad,nx,nz});}}}
 }
-export function carCar(a,b){const dx=b.p[0]-a.p[0],dz=b.p[2]-a.p[2];if(dx*dx+dz*dz>30||Math.abs(a.p[1]-b.p[1])>1.6)return 0;let best=0;
-  for(const u of[1.35,.1,-1.05])for(const w of[1.35,.1,-1.05]){const ax=a.p[0]+a.R[2]*u,az=a.p[2]+a.R[8]*u,bx=b.p[0]+b.R[2]*w,bz=b.p[2]+b.R[8]*w;let nx=bx-ax,nz=bz-az;const d=Math.hypot(nx,nz)||1,pen=1.94-d;if(pen<=0)continue;nx/=d;nz/=d;const t=a.m+b.m;
+export function carCar(a,b){const dx=b.p[0]-a.p[0],dz=b.p[2]-a.p[2];if(dx*dx+dz*dz>42||Math.abs(a.p[1]-b.p[1])>1.6)return 0;let best=0;
+  for(const u of[a.cor[0][1]-.75,.1,a.cor[2][1]+.75])for(const w of[b.cor[0][1]-.75,.1,b.cor[2][1]+.75]){const ax=a.p[0]+a.R[2]*u,az=a.p[2]+a.R[8]*u,bx=b.p[0]+b.R[2]*w,bz=b.p[2]+b.R[8]*w;let nx=bx-ax,nz=bz-az;const d=Math.hypot(nx,nz)||1,pen=1.94-d;if(pen<=0)continue;nx/=d;nz/=d;const t=a.m+b.m;
     a.p[0]-=nx*pen*.35*b.m/t*2;a.p[2]-=nz*pen*.35*b.m/t*2;b.p[0]+=nx*pen*.35*a.m/t*2;b.p[2]+=nz*pen*.35*a.m/t*2;
     const mx=(ax+bx)/2,mz=(az+bz)/2,ra=[mx-a.p[0],mz-a.p[2]],rb=[mx-b.p[0],mz-b.p[2]];
     const vx=(b.v[0]+b.om[1]*rb[1])-(a.v[0]+a.om[1]*ra[1]),vz=(b.v[2]-b.om[1]*rb[0])-(a.v[2]-a.om[1]*ra[0]);const vn=vx*nx+vz*nz;if(vn>=0)continue;
