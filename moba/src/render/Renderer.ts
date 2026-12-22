@@ -83,6 +83,7 @@ export class Renderer {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private motes: THREE.Points | null = null;
+  private shadowTick = false;
   private perfT = 0;
   private perfFrames = 0;
   private blobGeo = new THREE.CircleGeometry(1, 24);
@@ -354,6 +355,12 @@ export class Renderer {
       if (k >= 1) this.moveMarker.visible = false;
     }
     this.updateCamera();
+    // Ultra dışında gölgeler iki karede bir yenilenir
+    if (!this.composer) {
+      this.renderer.shadowMap.autoUpdate = false;
+      this.shadowTick = !this.shadowTick;
+      this.renderer.shadowMap.needsUpdate = this.shadowTick;
+    }
     if (this.composer) this.composer.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }
@@ -637,7 +644,8 @@ export class Renderer {
   }
 
   private updateCamera(): void {
-    const dist = 23.5 * this.zoom;
+    // Küçük ekranda kahramanlar okunur kalsın diye kamera yaklaşır
+    const dist = (this.canvas.clientHeight < 520 ? 19.5 : 23.5) * this.zoom;
     const height = dist * 1.0;
     const back = dist * 0.74;
     const sign = this.flip ? -1 : 1;

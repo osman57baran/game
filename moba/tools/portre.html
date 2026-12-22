@@ -6,7 +6,7 @@ import { loadAssets, makeChampion } from '/src/render/assets.ts';
 import { makeStage } from '/src/render/Showcase.ts';
 // Kahraman başına kadraj: [dönüş, bakış yüksekliği, uzaklık, yatay kaydırma]
 const K = { korhan: [-.35, .87, 1.12, 0], brakk: [-.4, .87, 1.12, 0], oren: [-.35, .87, 1.12, 0], doruk: [-.35, .88, 1.05, 0] };
-await loadAssets(() => {}, '/');
+await loadAssets(() => {}, '/', true);
 const N = 384, cv = document.getElementById('c'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); r.setPixelRatio(1);
 const scene = makeStage(r, true), cam = new THREE.PerspectiveCamera(24, 1, .1, 20);
 window.portre = (id) => { const d = CHAMPION_BY_ID[id], g = makeChampion(id), [yaw, y, dist, dx] = K[id] ?? [-.4, .89, 1, 0]; for (let i = 0; i < 30; i++) g.anim.update(.03);

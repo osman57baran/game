@@ -90,10 +90,10 @@ function patch(m: THREE.MeshStandardMaterial): void {
 }
 
 /** Tüm modelleri, dokuları ve hareketleri yükler. */
-export async function loadAssets(onProgress: (done: number, total: number) => void, base = './'): Promise<void> {
+export async function loadAssets(onProgress: (done: number, total: number) => void, base = './', heroesOnly = false): Promise<void> {
   const loader = new GLTFLoader();
   const tl = new THREE.TextureLoader();
-  const names = [...CHAMPIONS.map((c) => c.id), ...MONSTERS, ...TEAM.flatMap((t) => [...Object.values(MINION), ...Object.values(STRUCT)].map((n) => `${n}_${t}`))];
+  const names = heroesOnly ? CHAMPIONS.map((c) => c.id) : [...CHAMPIONS.map((c) => c.id), ...MONSTERS, ...TEAM.flatMap((t) => [...Object.values(MINION), ...Object.values(STRUCT)].map((n) => `${n}_${t}`))];
   const jobs: (() => Promise<void>)[] = [() => loadAnims(`${base}models/anim.json`)];
   for (const n of names)
     jobs.push(async () => {
