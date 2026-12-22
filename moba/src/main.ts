@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { generatePortraits } from './render/portraits';
+import { loadAssets } from './render/assets';
 import { Menus } from './ui/menus';
 import { Game, type GameOptions } from './game/Game';
 import type { MatchConfig } from './sim/World';
@@ -17,8 +17,18 @@ sfx.setMusicVolume(settings.music);
 let game: Game | null = null;
 let menus: Menus | null = null;
 
-function start(): void {
-  generatePortraits();
+async function start(): Promise<void> {
+  const bar = app.querySelector<HTMLElement>('.boot-bar i');
+  const text = app.querySelector<HTMLElement>('.boot small');
+  try {
+    await loadAssets((d, t) => {
+      if (bar) bar.style.width = `${Math.round((d / t) * 100)}%`;
+    });
+  } catch (e) {
+    console.error(e);
+    if (text) text.innerHTML = 'Oyun dosyaları yüklenemedi. <button onclick="location.reload()">Yeniden dene</button>';
+    return;
+  }
   app.innerHTML = '';
   const m = new Menus(app, settings, {
     onStart: (config) => launch(config),
@@ -53,8 +63,7 @@ function showNotice(text: string): void {
   document.body.appendChild(d);
 }
 
-// Portre üretimi birkaç kare sürebilir: önce yükleme yazısını göster.
-requestAnimationFrame(() => setTimeout(start, 30));
+void start();
 
 window.addEventListener('beforeunload', () => game?.dispose());
 

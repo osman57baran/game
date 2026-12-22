@@ -1,14 +1,16 @@
+export type Quality = 'ultra' | 'high' | 'low';
+
 export interface GameSettings {
   volume: number;
   music: number;
-  quality: 'high' | 'low';
+  quality: Quality;
   showDamage: boolean;
   castMode: 'indicator' | 'quick';
   cameraLocked: boolean;
   touchControls: 'auto' | 'on' | 'off';
 }
 
-const KEY = 'kristal-vadisi-settings-v1';
+const KEY = 'kristal-vadisi-settings-v2';
 
 const DEFAULTS: GameSettings = {
   volume: 0.6,
@@ -23,8 +25,9 @@ const DEFAULTS: GameSettings = {
 export function loadSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULTS, quality: 'high' };
-    return { ...DEFAULTS, ...JSON.parse(raw) };
+    const base = { ...DEFAULTS, quality: (isProbablyMobile() ? 'high' : 'ultra') as Quality };
+    if (!raw) return base;
+    return { ...base, ...JSON.parse(raw) };
   } catch {
     return { ...DEFAULTS };
   }

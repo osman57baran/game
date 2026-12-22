@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FxEvent } from '../sim/types';
+import { world } from './shaders';
 
 const MAX_P = 3000;
 
@@ -118,13 +119,64 @@ interface ActiveFx {
   update?: (k: number, dt: number) => void;
 }
 
-const ringGeo = new THREE.RingGeometry(0.85, 1, 48);
+const ringGeo = new THREE.RingGeometry(0.5, 1, 64, 1);
 const discGeo = new THREE.CircleGeometry(1, 40);
 const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
 const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true);
 
-function addMat(color: string, opacity = 1): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+export type FxMode = 'ring' | 'disc' | 'shell' | 'column' | 'slash' | 'beam';
+const MODES: Record<FxMode, string> = {
+  // İnce parlak kenar, içeri doğru sönen enerji
+  ring: 'float e = smoothstep(1.0, 0.95, r) * pow(smoothstep(0.5, 0.97, r), 3.0); a = e * (0.45 + 0.9 * n(vec2(ang * 5.0, r * 5.0 - uTime * 3.0))); hot = pow(e, 5.0);',
+  disc: 'float s = n(vec2(ang * 3.0 + r * 5.0 - uTime * 0.9, r * 4.0 - uTime)); a = smoothstep(1.0, 0.93, r) * (0.3 + 0.75 * s * s + pow(r, 7.0) * 1.1); hot = pow(r, 14.0) * 0.6 + s * s * s * 0.35;',
+  shell: 'float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); a = pow(f, 2.2) * (0.7 + 0.8 * n(vUv * vec2(14.0, 9.0) + uTime)) + 0.07; hot = pow(f, 7.0);',
+  column: 'float s = n(vec2(vUv.x * 26.0, vUv.y * 3.5 - uTime * 2.6)); a = pow(1.0 - vUv.y, 1.4) * (0.2 + 1.25 * s * s) * smoothstep(0.0, 0.05, vUv.y); hot = pow(1.0 - vUv.y, 5.0) * s;',
+  slash: 'float t = clamp(0.5 + ang / 3.1416, 0.0, 1.0); float w = sin(t * 3.1416); float q = (r - 0.55) / 0.45; a = w * smoothstep(1.0 - w * 0.95, 1.0, q) * smoothstep(1.0, 0.94, r) * (0.7 + 0.6 * n(vec2(ang * 3.0, r * 26.0))); hot = pow(max(q, 0.0), 5.0) * w;',
+  beam: 'float f = abs(dot(normalize(vN), normalize(vV))); a = f * (0.6 + 0.8 * n(vec2(vUv.x * 8.0, vUv.y * 14.0 - uTime * 9.0))); hot = f * f * 0.9;',
+};
+
+/** Desenli, ışıldayan efekt malzemesi; opacity doğrudan ayarlanabilir. */
+export function fxMat(color: string, opacity: number, mode: FxMode): THREE.ShaderMaterial {
+  const op = { value: opacity };
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: world.time, uColor: { value: new THREE.Color(color) }, uOp: op },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uTime, uOp; uniform vec3 uColor; varying vec2 vUv; varying vec3 vN, vV;
+      float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){ vec2 c = vUv * 2.0 - 1.0; float r = length(c), ang = atan(c.y, c.x), a = 0.0, hot = 0.0; ${MODES[mode]}
+        gl_FragColor = vec4((uColor * 1.5 + vec3(1.2) * clamp(hot, 0.0, 1.0)) * a * uOp, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  Object.defineProperty(m, 'opacity', { get: () => op.value, set: (v: number) => (op.value = v) });
+  return m;
+}
+
+const glowTex = ((): THREE.Texture | null => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.25, 'rgba(255,255,255,.5)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+/** Her kalitede çalışan yumuşak parıltı. */
+export function glowSprite(color: string, size: number, opacity = 0.8): THREE.Sprite {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.setScalar(size);
+  return s;
 }
 
 /** Olay tabanlı görsel efektler. */
@@ -146,44 +198,44 @@ export class FxManager {
     const p = this.particles;
     switch (e.kind) {
       case 'ring': {
-        const m = new THREE.Mesh(ringGeo, addMat(color, 0.9));
+        const m = new THREE.Mesh(ringGeo, fxMat(color, 0.9, 'ring'));
         m.rotation.x = -Math.PI / 2;
         m.position.set(x, 0.15, z);
         const r = e.radius ?? 2;
         const dur = Math.min(e.duration ?? 0.5, 1.2);
         this.push({ obj: m, t: 0, dur, kind: e.kind, followId: e.followId, update: (k) => {
           m.scale.setScalar(r * (0.3 + 0.7 * Math.min(1, k * 2)));
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.9 * (1 - k);
         } });
         break;
       }
       case 'burst': {
         const r = e.radius ?? 1.5;
         p.burst(x, 1, z, c, Math.min(80, 12 + r * 12), 4 + r * 2.5, 0.5 + r * 0.12, 0.7);
-        const m = new THREE.Mesh(sphereGeo, addMat(color, 0.7));
+        const m = new THREE.Mesh(sphereGeo, fxMat(color, 0.7, 'shell'));
         m.position.set(x, 0.6, z);
         this.push({ obj: m, t: 0, dur: 0.35, kind: e.kind, update: (k) => {
           m.scale.setScalar(r * (0.3 + k * 0.9));
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.6 * (1 - k);
         } });
         break;
       }
       case 'pillar': {
         const r = e.radius ?? 2;
-        const m = new THREE.Mesh(cylGeo, addMat(color, 0.8));
+        const m = new THREE.Mesh(cylGeo, fxMat(color, 0.8, 'column'));
         m.position.set(x, 3, z);
         this.push({ obj: m, t: 0, dur: e.duration ?? 0.8, kind: e.kind, update: (k) => {
           const s = r * (k < 0.2 ? k * 5 : 1) * (1 - k * 0.3);
           m.scale.set(s, 6 + k * 4, s);
           m.position.y = 3 + k * 2;
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.75 * (1 - k);
         } });
         p.burst(x, 0.5, z, c, 30, r * 2, 0.7, 1, 2);
         break;
       }
       case 'beam': {
         const to = e.to ?? e.pos;
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 6, 1, true), addMat(color, 0.95));
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1, 10, 1, true), fxMat(color, 0.95, 'beam'));
         const vertical = Math.hypot(to.x - x, to.y - z) < 0.1;
         this.push({ obj: m, t: 0, dur: e.duration ?? 0.3, kind: e.kind, update: (k) => {
           let tx = to.x;
@@ -209,20 +261,20 @@ export class FxManager {
             m.rotation.order = 'YXZ';
             m.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0);
           }
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k * 0.7);
+          (m.material as THREE.Material).opacity = 0.95 * (1 - k * 0.7);
         } });
         break;
       }
       case 'slash': {
         const r = e.radius ?? 1.6;
-        const g = new THREE.RingGeometry(r * 0.7, r, 24, 1, -Math.PI / 2, Math.PI);
-        const m = new THREE.Mesh(g, addMat(color, 0.95));
+        const g = new THREE.RingGeometry(r * 0.55, r, 40, 1, -Math.PI / 2, Math.PI);
+        const m = new THREE.Mesh(g, fxMat(color, 1.5, 'slash'));
         m.rotation.x = -Math.PI / 2;
         m.rotation.z = -(e.angle ?? 0);
         m.position.set(x, 1.1, z);
         this.push({ obj: m, t: 0, dur: 0.25, kind: e.kind, update: (k) => {
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k);
-          m.scale.setScalar(0.7 + k * 0.5);
+          (m.material as THREE.Material).opacity = 1.6 * (1 - k);
+          m.scale.setScalar(0.85 + k * 0.4);
         } });
         break;
       }
@@ -230,12 +282,12 @@ export class FxManager {
         const r = e.radius ?? 5;
         const arc = e.arc ?? Math.PI / 3;
         const g = new THREE.CircleGeometry(r, 24, -arc / 2, arc);
-        const m = new THREE.Mesh(g, addMat(color, 0.55));
+        const m = new THREE.Mesh(g, fxMat(color, 0.55, 'disc'));
         m.rotation.x = -Math.PI / 2;
         m.rotation.z = -(e.angle ?? 0);
         m.position.set(x, 0.2, z);
         this.push({ obj: m, t: 0, dur: e.duration ?? 0.35, kind: e.kind, update: (k) => {
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - k);
+          (m.material as THREE.Material).opacity = 1.1 * (1 - k);
           m.scale.setScalar(0.5 + 0.5 * Math.min(1, k * 3));
         } });
         break;
@@ -245,43 +297,44 @@ export class FxManager {
         break;
       }
       case 'shield': {
-        const m = new THREE.Mesh(sphereGeo, addMat(color, 0.25));
-        m.position.set(x, 1.2, z);
+        const m = new THREE.Mesh(sphereGeo, fxMat(color, 0.25, 'shell'));
+        m.position.set(x, 1.5, z);
         this.push({ obj: m, t: 0, dur: Math.min(e.duration ?? 1.5, 4), kind: e.kind, followId: e.followId, update: (k) => {
-          m.scale.setScalar(1.6 + Math.sin(k * 20) * 0.05);
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.25 * (k > 0.85 ? (1 - k) / 0.15 : 1);
+          m.scale.setScalar(1.9 + Math.sin(k * 20) * 0.04);
+          (m.material as THREE.Material).opacity = 0.9 * (k > 0.85 ? (1 - k) / 0.15 : 1);
         } });
         break;
       }
       case 'blink': {
         p.burst(x, 1, z, c, 26, 5, 0.6, 0.5);
-        const m = new THREE.Mesh(sphereGeo, addMat(color, 0.8));
+        const m = new THREE.Mesh(sphereGeo, fxMat(color, 0.8, 'shell'));
         m.position.set(x, 1, z);
         this.push({ obj: m, t: 0, dur: 0.3, kind: e.kind, update: (k) => {
           m.scale.setScalar(1.2 * (1 - k));
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.8 * (1 - k);
         } });
         break;
       }
       case 'levelup': {
-        const m = new THREE.Mesh(ringGeo, addMat(color, 0.9));
+        const m = new THREE.Mesh(ringGeo, fxMat(color, 0.9, 'ring'));
         m.rotation.x = -Math.PI / 2;
         this.push({ obj: m, t: 0, dur: 1.0, kind: e.kind, followId: e.followId, update: (k) => {
           m.position.y = 0.2 + k * 3;
           m.scale.setScalar(1.5 - k * 0.5);
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.9 * (1 - k);
         } });
         m.position.set(x, 0.2, z);
         p.burst(x, 0.5, z, c, 20, 2, 0.5, 1, 3);
         break;
       }
       case 'recall': {
-        const m = new THREE.Mesh(cylGeo, addMat(color, 0.35));
+        const m = new THREE.Mesh(cylGeo, fxMat(color, 0.35, 'column'));
         m.position.set(x, 1.5, z);
         const dur = e.duration ?? 6;
         this.push({ obj: m, t: 0, dur, kind: e.kind, followId: e.followId, update: (k) => {
-          m.scale.set(1.2, 3 + k * 2, 1.2);
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.15 + k * 0.4;
+          m.scale.set(1.5, 4 + k * 2.5, 1.5);
+          m.position.y = 2 + k * 1.25;
+          (m.material as THREE.Material).opacity = 0.7 + k * 0.8;
           if (Math.random() < 0.5) p.emit(m.position.x + (Math.random() - 0.5) * 2, 0.2, m.position.z + (Math.random() - 0.5) * 2, 0, 3, 0, this.tmpColor.set(color), 0.4, 0.8);
         } });
         m.userData.recall = true;
@@ -289,12 +342,12 @@ export class FxManager {
       }
       case 'zone': {
         const r = e.radius ?? 3;
-        const m = new THREE.Mesh(discGeo, addMat(color, 0.6));
+        const m = new THREE.Mesh(discGeo, fxMat(color, 0.6, 'disc'));
         m.rotation.x = -Math.PI / 2;
         m.position.set(x, 0.12, z);
         this.push({ obj: m, t: 0, dur: e.duration ?? 1, kind: e.kind, update: (k) => {
           m.scale.setScalar(r * (1 - k * 0.8));
-          (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - k);
+          (m.material as THREE.Material).opacity = 0.6 * (1 - k);
         } });
         break;
       }

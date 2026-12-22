@@ -104,7 +104,7 @@ export class Minimap {
       im.src = src;
       this.imgs.set(id, im);
     }
-    return im.complete ? im : null;
+    return im.complete && im.naturalWidth ? im : null;
   }
 
   draw(dt: number): void {

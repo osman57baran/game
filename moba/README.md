@@ -1,6 +1,6 @@
 # Kristal Vadisi
 
-Kristal Vadisi, tarayıcıda oynanan 5'e 5 bir MOBA'dır. Sen bir şampiyonu yönetirsin; diğer dokuz şampiyonu yapay zekâ botları oynar. Oyunu masaüstünde klavye ve fareyle ya da telefonda dokunmatik kontrollerle oynayabilirsin. Modeller, harita dokusu, portreler, ses efektleri ve müzik kod içinde üretilir; dışarıdan yüklenen bir dosya yoktur.
+Kristal Vadisi, tarayıcıda oynanan 5'e 5 bir MOBA'dır. Sen bir şampiyonu yönetirsin; diğer dokuz şampiyonu yapay zekâ botları oynar. Oyunu masaüstünde klavye ve fareyle ya da telefonda dokunmatik kontrollerle oynayabilirsin. Kahramanlar, canavarlar, kuleler ve doğa öğeleri ayrıntılı 3B modellerdir; oyun bütün dosyalarını yanında taşır ve internetsiz de çalışır. Ses efektleri ve müzik kod içinde üretilir.
 
 ## Hikaye
 
@@ -58,6 +58,34 @@ npm run build      # tür denetimi ve üretim derlemesi (dist/)
 npm test           # simülasyon testleri ve iki tam bot maçı
 ```
 
+### Grafik kalitesi
+
+| Ayar | İçerik |
+|---|---|
+| Ultra | Işık parlaması (bloom), 4K gölge haritası (bilgisayarda varsayılan) |
+| Yüksek | Gerçek zamanlı gölgeler, tüm bitki örtüsü (telefonda varsayılan) |
+| Düşük | Gölgesiz, seyrek orman, düşük çözünürlük |
+
+Kare hızı düşerse çözünürlük kendiliğinden azalır; en düşük çözünürlük de yetmezse gölgeler kapanır.
+
+### Modelleri yeniden üretmek
+
+Oyunu derlemek için bu adım gerekmez; üretilmiş dosyalar `public/` içindedir. Üretim için Blender'ın Python paketi (`bpy`) ve MakeHuman verisi gerekir.
+
+```bash
+cd tools/karakter
+MH_DATA=/yol/mpfb2/... KAYKIT=/yol/... PY=/yol/venv/bin/python ./hepsi.sh   # bütün modeller, hareketler ve dokular
+python sampiyonlar.py --taslak kael                                          # tek şampiyon, hızlı taslak
+cd ../.. && npx vite --port 5199 & node tools/portre.cjs                      # portreler (Playwright gerekir)
+```
+
+`sampiyonlar.py` kahramanları, `yaratiklar.py` minyon, canavar ve yapıları, `cevre.py` doğayı, `zemin.py` zemin dokularını, `animasyon.py` hareketleri üretir. `tools/onizleme.html` modelleri tarayıcıda gösterir.
+
+### Kullanılan kaynaklar
+
+- **Beden temeli:** [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) temel bedeni ve biçim hedefleri (CC0). Zırh, kıyafet, saç, silah ve dokular bu projeye özeldir.
+- **Hareketler:** [KayKit Character Pack: Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), Kay Lousberg (CC0). Klipler oyunun iskeletine uyarlandı; yay çekme ve silah taşıma pozları eklendi.
+
 ## Android APK
 
 Oyun, [Capacitor](https://capacitorjs.com) ile yerel bir Android uygulamasına sarılır. Uygulama yatay ekranda ve tam ekran açılır, oyun sırasında ekran kararmaz. Telefonun geri tuşu oyun menüsünü açar. Uygulama arka plana alınınca oyun duraklar.
@@ -81,8 +109,8 @@ src/
     spawner, vision, championSystem (yetenekler, mağaza, sihirdar büyüleri),
     kit (yetenek yapı taşları), nav (A* yol bulma), ai (minyon, kule,
     canavar ve bot beyni)
-  render/    Three.js sahnesi, prosedürel modeller, arazi, efektler,
-             2B can çubukları, portreler
+  render/    Three.js sahnesi, model yükleme, iskelet hareketleri, arazi,
+             su ve savaş sisi gölgelendiricileri, efektler, kahraman vitrini
   net/       çevrimiçi oturum (PeerJS/WebRTC, kurucu yönetimli kilitli adım)
   ui/        HUD, mağaza, mini harita, menüler, çevrimiçi lobi, stil
   input/     fare, klavye ve dokunmatik kontroller

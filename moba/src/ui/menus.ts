@@ -3,6 +3,7 @@ import type { ChampionDef } from '../sim/defs';
 import type { MatchConfig, PlayerSlot } from '../sim/World';
 import type { Position, SummonerId } from '../sim/types';
 import { portrait } from '../render/portraits';
+import { Showcase } from '../render/Showcase';
 import { ROLE_ICONS, ROLE_NAMES, POSITION_NAMES, abilityDescription, escapeHtml, cooldownText } from './text';
 import { SUMMONER_INFO } from '../sim/championSystem';
 import { saveSettings, type GameSettings } from '../settings';
@@ -55,6 +56,7 @@ export interface MenuCallbacks {
 /** Ana menü ve alt ekranlar. */
 export class Menus {
   private screen: HTMLDivElement;
+  private stage = new Showcase();
   constructor(root: HTMLElement, private settings: GameSettings, private cb: MenuCallbacks) {
     this.screen = el('div', 'menu-root');
     root.appendChild(this.screen);
@@ -66,6 +68,7 @@ export class Menus {
   }
   hide(): void {
     this.screen.style.display = 'none';
+    this.stage.dispose();
   }
 
   private onlineScreen: OnlineScreen | null = null;
@@ -93,7 +96,7 @@ export class Menus {
         <button data-go="help">❔ Nasıl Oynanır</button>
         <button data-go="settings">⚙ Ayarlar</button>
       </div>
-      <div class="menu-foot">Tüm modeller, sesler ve müzik prosedürel olarak üretilir · v1.0</div>`,
+      <div class="menu-foot">Beden temeli: MakeHuman (CC0) · Hareketler: KayKit, Kay Lousberg (CC0) · v2.0</div>`,
     );
     box.addEventListener('click', (e) => {
       const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go;
@@ -108,6 +111,8 @@ export class Menus {
       else if (go === 'settings') openSettings(this.screen, this.settings, () => {});
     });
     this.set(box);
+    const pool = [...CHAMPIONS].sort(() => Math.random() - 0.5);
+    this.stage.show(box, [{ id: pool[0].id, x: -2, yaw: 0.35 }, { id: pool[1].id, x: 2, yaw: -0.35 }], true);
   }
 
   online(): void {
@@ -149,7 +154,9 @@ export class Menus {
     box.appendChild(this.backBar('Şampiyonlar'));
     const grid = el('div', 'gal-grid');
     const detail = el('div', 'gal-detail');
+    const stage = el('div', 'stage');
     const showDetail = (d: ChampionDef) => {
+      this.stage.setHeroes([{ id: d.id, x: 0, yaw: -0.3 }]);
       detail.innerHTML = champDetailHtml(d, true);
       grid.querySelectorAll('.gal-card').forEach((c) => c.classList.toggle('sel', (c as HTMLElement).dataset.id === d.id));
     };
@@ -160,9 +167,10 @@ export class Menus {
       grid.appendChild(card);
     }
     const wrap = el('div', 'gal-wrap');
-    wrap.append(grid, detail);
+    wrap.append(grid, stage, detail);
     box.appendChild(wrap);
     this.set(box);
+    this.stage.show(stage, []);
     showDetail(CHAMPIONS[0]);
   }
 
@@ -197,6 +205,7 @@ export class Menus {
         position = d.positions[0];
         summ2 = defaultSumm(position);
         sfx.play('gold', 0.5);
+        this.stage.setHeroes([{ id: d.id, x: 0, yaw: -0.3 }]);
         render();
       });
       grid.appendChild(card);
@@ -235,10 +244,12 @@ export class Menus {
       render();
     });
     const side = el('div', 'sel-side');
-    side.append(detail);
+    const stage = el('div', 'stage');
+    side.append(stage, detail);
     wrap.append(grid, side, opts);
     box.appendChild(wrap);
     this.set(box);
+    this.stage.show(stage, [{ id: chosen.id, x: 0, yaw: -0.3 }]);
     render();
   }
 }
@@ -295,7 +306,7 @@ export function openSettings(parent: HTMLElement, s: GameSettings, onChange: (s:
     d.innerHTML = `<div class="modal-box settings"><h2>Ayarlar</h2>
       <label>Ana ses <input type="range" min="0" max="1" step="0.05" value="${s.volume}" data-k="volume"></label>
       <label>Müzik <input type="range" min="0" max="1" step="0.05" value="${s.music}" data-k="music"></label>
-      <div class="row"><span>Grafik kalitesi</span><div class="chips"><button class="chip ${s.quality === 'high' ? 'on' : ''}" data-q="high">Yüksek</button><button class="chip ${s.quality === 'low' ? 'on' : ''}" data-q="low">Düşük</button></div></div>
+      <div class="row"><span>Grafik kalitesi</span><div class="chips"><button class="chip ${s.quality === 'ultra' ? 'on' : ''}" data-q="ultra">Ultra</button><button class="chip ${s.quality === 'high' ? 'on' : ''}" data-q="high">Yüksek</button><button class="chip ${s.quality === 'low' ? 'on' : ''}" data-q="low">Düşük</button></div></div>
       <div class="row"><span>Yetenek kullanımı</span><div class="chips"><button class="chip ${s.castMode === 'indicator' ? 'on' : ''}" data-cast="indicator">Göstergeli (bas-bırak)</button><button class="chip ${s.castMode === 'quick' ? 'on' : ''}" data-cast="quick">Hızlı</button></div></div>
       <div class="row"><span>Dokunmatik kontroller</span><div class="chips">${(['auto', 'on', 'off'] as const).map((t) => `<button class="chip ${s.touchControls === t ? 'on' : ''}" data-touch="${t}">${t === 'auto' ? 'Otomatik' : t === 'on' ? 'Açık' : 'Kapalı'}</button>`).join('')}</div></div>
       <div class="row"><span>Hasar sayıları</span><div class="chips"><button class="chip ${s.showDamage ? 'on' : ''}" data-dmg="1">Açık</button><button class="chip ${!s.showDamage ? 'on' : ''}" data-dmg="0">Kapalı</button></div></div>
