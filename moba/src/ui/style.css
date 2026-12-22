@@ -456,3 +456,4 @@ tr.deadrow { opacity: .55; }
 .update-pill { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 55; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 20px; background: rgba(12, 17, 34, .94); border: 1px solid var(--gold); color: #ffe9b8; font-size: .82rem; }
 .update-pill button { border: none; border-radius: 14px; padding: 6px 12px; font-weight: 700; background: linear-gradient(180deg, #f3c969, #b5801f); color: #1a1204; }
 body.in-game .update-pill { display: none; }
+@media (max-height: 520px) and (orientation: landscape) { .touch-cancel { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 10px 22px; } }

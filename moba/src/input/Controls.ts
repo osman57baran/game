@@ -34,6 +34,9 @@ export class Controls {
   private touchAim: { slot: number; kind: 'ability' | 'summoner' | 'ward'; id: number; cx: number; cy: number; dx: number; dy: number } | null = null;
   private attackHeld = false;
   private attackTimer = 0;
+  /** Saldırı tuşundan sürükleyerek hedef seçme. */
+  private attackAim: { id: number; cx: number; cy: number; dx: number; dy: number; drag: boolean; fired: boolean } | null = null;
+  private aimStart = { x: 0, y: 0 };
   private cancelEl: HTMLElement | null = null;
 
   constructor(private root: HTMLElement, private canvas: HTMLCanvasElement, private game: Game) {
@@ -74,6 +77,9 @@ export class Controls {
     this.aimingSlot = -1;
     this.aimingSummoner = -1;
     this.aimingWard = false;
+    this.attackAim = null;
+    this.attackHeld = false;
+    this.cancelEl?.classList.remove('show', 'hot');
     this.spaceHeld = false;
     this.rightHeld = false;
     this.r.showIndicator(null);
@@ -340,6 +346,7 @@ export class Controls {
       this.attackTimer -= dt;
       if (this.attackTimer <= 0) {
         this.attackTimer = 0.25;
+        if (this.attackAim) this.attackAim.fired = true;
         this.autoAttack();
       }
     }
@@ -371,8 +378,51 @@ export class Controls {
       if (hover !== this.hover) this.hover = hover;
       r.setHover(hover);
       this.canvas.style.cursor = hover ? 'crosshair' : 'default';
-    }
+    } else r.setHover(this.touchTarget());
     this.updateIndicator();
+  }
+
+  /** Dokunmatikte işaretlenecek hedef: nişan alınan ya da şu an saldırılan düşman. */
+  private touchTarget(): Unit | null {
+    if (!this.player.alive) return null;
+    if (this.attackAim?.drag) return this.aimedEnemy();
+    const o = this.player.order;
+    const t = o.type === 'attack' ? this.game.world.getUnit(o.targetId) : undefined;
+    return t && this.game.world.canTarget(this.player, t) ? t : null;
+  }
+
+  private attackReach(): number {
+    return this.player.stats.range + this.player.radius + 4;
+  }
+
+  private attackAimPoint(): Vec2 {
+    const a = this.attackAim!;
+    const mag = Math.min(1, Math.hypot(a.dx, a.dy) / 90);
+    return vadd(this.player.pos, vscale(this.screenDirToWorld(a.dx, a.dy), Math.max(1.5, this.attackReach() * mag)));
+  }
+
+  /** Sürükleme yönündeki, nişan noktasına en yakın düşman. */
+  private aimedEnemy(): Unit | null {
+    const p = this.player;
+    const pt = this.attackAimPoint();
+    const dir = vnorm({ x: pt.x - p.pos.x, y: pt.y - p.pos.y });
+    let best: Unit | null = null;
+    let bestScore = Infinity;
+    for (const u of this.game.world.unitsInRadius(p.pos, this.attackReach() + 1)) {
+      if (!this.game.world.canTarget(p, u)) continue;
+      const dx = u.pos.x - p.pos.x;
+      const dy = u.pos.y - p.pos.y;
+      const along = dx * dir.x + dy * dir.y;
+      const side = Math.abs(dx * dir.y - dy * dir.x);
+      // Yön öncelikli; iç içe duranlarda şampiyon biraz kayrılır
+      if (along < -0.5 || side > u.radius + 1.2 + along * 0.45) continue;
+      const score = side * 1.6 + Math.abs(vdist(u.pos, pt)) * 0.7 - (u.kind === 'champion' ? 1.2 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = u;
+      }
+    }
+    return best;
   }
 
   private updateIndicator(): void {
@@ -381,6 +431,16 @@ export class Controls {
     if (!p.alive) {
       r.showIndicator(null);
       r.showRange(null);
+      return;
+    }
+    if (this.attackAim) {
+      r.showRange(p.pos, p.stats.range + p.radius);
+      if (!this.attackAim.drag) r.showIndicator(null);
+      else {
+        const t = this.aimedEnemy();
+        const pt = t ? t.pos : this.attackAimPoint();
+        r.showIndicator({ from: p.pos, to: pt, type: 'line', range: Math.max(1, vdist(p.pos, pt)), width: 0.22, noRing: true, color: t ? '#ff5a4a' : '#ffe066' });
+      }
       return;
     }
     let slot = -1;
@@ -486,7 +546,10 @@ export class Controls {
         const act = btn.dataset.act;
         if (act === 'attack') {
           this.attackHeld = true;
-          this.attackTimer = 0;
+          this.attackTimer = 0.2; // sürükleme mi dokunma mı belli olsun
+          const ar = btn.getBoundingClientRect();
+          this.attackAim = { id: e.pointerId, cx: ar.left + ar.width / 2, cy: ar.top + ar.height / 2, dx: 0, dy: 0, drag: false, fired: false };
+          this.aimStart = { x: e.clientX, y: e.clientY };
           btn.setPointerCapture(e.pointerId);
           return;
         }
@@ -512,6 +575,18 @@ export class Controls {
         this.cancelEl!.classList.add('show');
       });
       btn.addEventListener('pointermove', (e) => {
+        const at = this.attackAim;
+        if (at && e.pointerId === at.id) {
+          at.dx = e.clientX - at.cx;
+          at.dy = e.clientY - at.cy;
+          if (!at.drag && Math.hypot(e.clientX - this.aimStart.x, e.clientY - this.aimStart.y) > 16) {
+            at.drag = true;
+            this.attackHeld = false;
+            this.cancelEl!.classList.add('show');
+          }
+          this.cancelEl!.classList.toggle('hot', at.drag && this.overCancel(e));
+          return;
+        }
         const h = this.hold;
         if (h && e.pointerId === h.id) {
           const moved = Math.hypot(e.clientX - h.x, e.clientY - h.y);
@@ -532,7 +607,16 @@ export class Controls {
       });
       const end = (e: PointerEvent) => {
         if (btn.dataset.act === 'attack') {
+          const at = this.attackAim;
+          if (!at || e.pointerId !== at.id) return;
+          const target = at.drag && e.type !== 'pointercancel' && !this.overCancel(e) ? this.aimedEnemy() : null;
+          if (target) this.game.attackUnit(target.id);
+          else if (!at.drag && !at.fired && e.type !== 'pointercancel') this.autoAttack();
           this.attackHeld = false;
+          this.attackAim = null;
+          this.cancelEl!.classList.remove('show', 'hot');
+          this.r.showIndicator(null);
+          this.r.showRange(null);
           return;
         }
         const h = this.hold;
@@ -566,6 +650,11 @@ export class Controls {
       btn.addEventListener('pointerup', end);
       btn.addEventListener('pointercancel', end);
     });
+  }
+
+  private overCancel(e: PointerEvent): boolean {
+    const c = this.cancelEl!.getBoundingClientRect();
+    return e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom;
   }
 
   private showTouchTip(btn: HTMLElement, kind: 'ability' | 'summoner' | 'ward', slot: number): void {

@@ -44,7 +44,7 @@ Ana menüde **🌐 Çevrimiçi Oyna** seçeneği var. Bir oyuncu **Oda Kur**'a b
 | Sağ tık: yürü veya saldır | Sol joystick: hareket |
 | Q W E R: yetenek (basılı tutup nişan al, bırakınca kullan) | Yetenek düğmesi: dokununca otomatik nişan alır, sürükleyince elle nişan alırsın, sabit basılı tutunca yeteneğin açıklaması görünür |
 | Ctrl + Q/W/E/R: yeteneği yükselt | + düğmesi: yeteneği yükselt |
-| D / F: sihirdar büyüleri, 4: gözcü totemi, B: eve dönüş | ⚔: en yakın hedefe saldır |
+| D / F: sihirdar büyüleri, 4: gözcü totemi, B: eve dönüş | ⚔: dokununca en uygun hedefe saldırır, sürükleyince o yöndeki düşmanı nişan alır |
 | P: mağaza, Tab: skor tablosu, C: istatistikler, Esc: menü | |
 | Y: kamera kilidi, Boşluk: kamerayı ortala, tekerlek: yakınlaştır | |
 

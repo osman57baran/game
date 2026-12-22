@@ -584,7 +584,7 @@ export const HELP_HTML = `
   <div><h3>📱 Dokunmatik</h3>
   <ul>
     <li><b>Sol joystick</b>: Hareket</li>
-    <li><b>⚔ düğmesi</b>: En yakın hedefe saldır (basılı tut)</li>
+    <li><b>⚔ düğmesi</b>: Dokun: en uygun hedefe saldır (basılı tutunca sürer). Sürükle: o yöndeki düşmanı nişan al, bırakınca saldır</li>
     <li><b>Yetenek düğmesi</b>: Dokun → otomatik nişan; sürükle → elle nişan; <b>İptal</b> alanına bırak → vazgeç</li>
     <li><b>+</b>: Yetenek yükselt · <b>👁</b>: Gözcü · <b>⟲</b>: Eve dönüş</li>
   </ul></div>

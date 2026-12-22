@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeChampion, makeEnvironment, makeMinion, makeMonster, makeStructure, makeWard, type Rig } from './assets';
 import { world as worldUniforms } from './shaders';
 import type { Quality } from '../settings';
@@ -40,6 +41,16 @@ const ZONE_COLORS: Record<string, string> = {};
 
 export interface Settings {
   quality: Quality;
+}
+
+/** Hedef nişanı: halka ve dört içe bakan ok. */
+function reticle(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) {
+    parts.push(new THREE.RingGeometry(0.93, 1.03, 12, 1, i * (Math.PI / 2) + 0.28, Math.PI / 2 - 0.56));
+    parts.push(new THREE.CircleGeometry(0.17, 3).rotateZ(Math.PI).translate(1.06, 0, 0).rotateZ(i * (Math.PI / 2)));
+  }
+  return mergeGeometries(parts);
 }
 
 /** Three.js sahnesi, kamera ve tüm görsel senkronizasyon. */
@@ -156,7 +167,8 @@ export class Renderer {
     this.rangeRing.rotation.x = -Math.PI / 2;
     this.rangeRing.visible = false;
     this.scene.add(this.rangeRing);
-    this.hoverRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 32), indMat('#ff4040', 0.8));
+    this.hoverRing = new THREE.Mesh(reticle(), indMat('#ff4040', 0.95));
+    this.hoverRing.renderOrder = 6;
     this.hoverRing.rotation.x = -Math.PI / 2;
     this.hoverRing.visible = false;
     this.scene.add(this.hoverRing);
@@ -728,7 +740,8 @@ export class Renderer {
     const v = this.views.get(u.id);
     const p = v ? v.rig.root.position : new THREE.Vector3(u.pos.x, 0, u.pos.y);
     this.hoverRing.position.set(p.x, 0.15, p.z);
-    this.hoverRing.scale.setScalar(u.radius + 0.5);
+    this.hoverRing.scale.setScalar((u.radius + 0.55) * (1 + Math.sin(this.time * 6) * 0.05));
+    this.hoverRing.rotation.z = this.time * 0.9;
     (this.hoverRing.material as THREE.MeshBasicMaterial).color.set(u.team === this.viewTeam ? '#4fb4ff' : '#ff4040');
   }
 
@@ -743,7 +756,7 @@ export class Renderer {
   }
 
   /** Yetenek göstergesi. */
-  showIndicator(opts: null | { from: Vec2; to: Vec2; type: 'line' | 'area' | 'cone' | 'self' | 'unit'; range: number; radius?: number; width?: number; color?: string }): void {
+  showIndicator(opts: null | { from: Vec2; to: Vec2; type: 'line' | 'area' | 'cone' | 'self' | 'unit'; range: number; radius?: number; width?: number; color?: string; noRing?: boolean }): void {
     if (!opts) {
       this.indicator.visible = false;
       return;
@@ -754,7 +767,7 @@ export class Renderer {
     const { from, to } = opts;
     this.indRing.position.set(from.x, 0.13, from.y);
     this.indRing.scale.setScalar(opts.range);
-    this.indRing.visible = opts.type !== 'self' || !!opts.radius;
+    this.indRing.visible = !opts.noRing && (opts.type !== 'self' || !!opts.radius);
     if (opts.type === 'self' && opts.radius) this.indRing.scale.setScalar(opts.radius);
     this.indArea.visible = opts.type === 'area' || (opts.type === 'self' && !!opts.radius);
     this.indLine.visible = opts.type === 'line';
