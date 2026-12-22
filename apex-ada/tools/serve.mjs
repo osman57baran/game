@@ -1,0 +1,3 @@
+import http from 'http';import fs from 'fs';import path from 'path';
+const root=path.resolve(process.argv[2]||'.'),port=+(process.argv[3]||8080),T={html:'text/html',js:'text/javascript',mjs:'text/javascript',json:'application/json',jpg:'image/jpeg',png:'image/png',webp:'image/webp',glb:'model/gltf-binary',css:'text/css'};
+http.createServer((q,s)=>{const p=path.join(root,decodeURIComponent(q.url.split('?')[0]));const f=p.endsWith('/')||p===root?p+'/index.html':p;if(!f.startsWith(root))return s.writeHead(403).end();fs.readFile(f,(e,b)=>{if(e)return s.writeHead(404).end();s.writeHead(200,{'content-type':T[f.split('.').pop()]||'application/octet-stream','cache-control':'no-store'}).end(b);});}).listen(port,()=>console.log('http://localhost:'+port));

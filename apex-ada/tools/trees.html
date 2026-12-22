@@ -1,0 +1,44 @@
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js"}}</script><script type="module">
+import * as THREE from 'three';import {Tree} from '/tools/node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js';
+const SPEC=[['Oak Medium',12.5,.16,1.9,0],['Pine Medium',17,.2,1.75,1],['Ash Medium',13,.16,1.9,2],['Aspen Medium',14,.4,1.45,3],['Bush 1',2.1,.22,1.6,2]];
+const CELL=[[0,0],[1,0],[0,1],[1,1]];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+window.run=async()=>{
+ const R=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true,alpha:true});R.outputColorSpace=THREE.LinearSRGBColorSpace;const C=256;R.setSize(C*8,C*SPEC.length);R.setClearColor(0,0);R.autoClear=false;document.body.append(R.domElement);
+ const lods=[],built=[];
+ for(const [p,ht,keep,sc,cell] of SPEC){const t=new Tree();t.loadPreset(p);{const o=t.options.branch;for(const l of[0,1,2,3]){o.sections[l]=Math.min(o.sections[l],[6,3,2,1][l]);o.segments[l]=Math.min(o.segments[l],[6,4,3,3][l]);}if(p[1]=='s'&&p[2]=='p'){t.options.leaves.count=Math.round(t.options.leaves.count*2.2);t.options.leaves.size*=1.15;}if(p[0]=='P')t.options.leaves.count=Math.round(t.options.leaves.count*1.35);t.generate();console.log(p,t.leavesMesh.geometry.attributes.position.count/8,t.branchesMesh.geometry.index.count/3);}built.push(t);}
+ await wait(1500);
+ let atl=document.createElement('canvas');atl.width=atl.height=1024;const g=atl.getContext('2d');
+ const seen={};
+ built.forEach((t,k)=>{const c=SPEC[k][4];if(!seen[c]){seen[c]=1;const m=t.leavesMesh.material.map.image;g.drawImage(m,CELL[c][0]*512,CELL[c][1]*512,512,512);}});
+ const setups=[];
+ built.forEach((t,k)=>{const [p,ht,keep,sc,cell]=SPEC[k];const bb=new THREE.Box3().setFromObject(t),s=ht/(bb.max.y-Math.max(0,bb.min.y));
+  const lp=t.leavesMesh.geometry.attributes.position,lu=t.leavesMesh.geometry.attributes.uv,nq=lp.count/4;
+  const lb=new THREE.Box3().setFromBufferAttribute(lp),cen=lb.getCenter(new THREE.Vector3());cen.y=lb.min.y+(lb.max.y-lb.min.y)*.36;
+  const P=[],N=[],U=[],I=[],O=[];const v=new THREE.Vector3(),pv=new THREE.Vector3();const ext=lb.getSize(new THREE.Vector3()).multiplyScalar(.5);
+  const nrm=new Float32Array(lp.count*3),ao=new Float32Array(lp.count);
+  for(let i=0;i<lp.count;i++){v.fromBufferAttribute(lp,i).sub(cen);const q=new THREE.Vector3(v.x/ext.x,v.y/ext.y,v.z/ext.z);ao[i]=Math.min(1,.32+.7*Math.pow(Math.min(1,p.startsWith('Pine')?Math.hypot(v.x,v.z)/(ext.x*Math.max(.15,1-(v.y+cen.y-lb.min.y)/(ext.y*2.1))):q.length()),1.5)+.12*q.y);
+   v.normalize();if(p.startsWith('Pine'))v.y=v.y*.35+.35;v.y+=.18;v.normalize();nrm.set([v.x,v.y,v.z],i*3);}
+  t.leavesMesh.geometry.setAttribute('normal',new THREE.BufferAttribute(nrm,3));t.leavesMesh.geometry.setAttribute('ao',new THREE.BufferAttribute(ao,1));
+  // LOD0: yaprak kartlarını seyrelt, büyüt (çift kart = 2 dörtgen)
+  let acc=0;for(let q=0;q<nq;q+=2){acc+=keep;if(acc<1)continue;acc-=1;for(let e=0;e<2;e++){const b=(q+e)*4;if(b+3>=lp.count)break;
+    let mx=0,my=0,mz=0,n=0;for(let i=0;i<4;i++)if(lu.getY(b+i)<.5){mx+=lp.getX(b+i);my+=lp.getY(b+i);mz+=lp.getZ(b+i);n++;}mx/=n;my/=n;mz/=n;const o=P.length/3;
+    for(let i=0;i<4;i++){P.push((mx+(lp.getX(b+i)-mx)*sc)*s,(my+(lp.getY(b+i)-my)*sc)*s,(mz+(lp.getZ(b+i)-mz)*sc)*s);N.push(nrm[(b+i)*3],nrm[(b+i)*3+1],nrm[(b+i)*3+2]);U.push((lu.getX(b+i)+CELL[cell][0])/2,1-((1-lu.getY(b+i))+CELL[cell][1])/2);O.push(ao[b+i]);}
+    const ix=t.leavesMesh.geometry.index;for(let i=0;i<6;i++)I.push(o+ix.getX((q+e)*6+i)-b);}}
+  const bg=t.branchesMesh.geometry,bp=bg.attributes.position,B={P:[],N:[],U:[],I:[],O:[]};for(let i=0;i<bp.count;i++){B.P.push(bp.getX(i)*s,bp.getY(i)*s,bp.getZ(i)*s);B.N.push(bg.attributes.normal.getX(i),bg.attributes.normal.getY(i),bg.attributes.normal.getZ(i));B.U.push(bg.attributes.uv.getX(i),bg.attributes.uv.getY(i)*.35*ht/12);B.O.push(1);}
+  const bi=bg.index;for(let i=0;i<bi.count;i++)B.I.push(bi.getX(i));
+  lods.push({name:p,h:ht,leaf:{P,N,U,I,O},bark:B});
+  setups.push({t,s,bb});});
+ const shots=[];
+ const VS='varying vec3 vN;varying vec2 vU;varying float vA;attribute float ao;uniform float hasAO;void main(){vN=normalize(mat3(modelViewMatrix)*normal);vU=uv;vA=hasAO>.5?ao:.6;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+ const FS='uniform sampler2D m;uniform vec3 tint;uniform float mode,cut;varying vec3 vN;varying vec2 vU;varying float vA;void main(){vec4 c=texture2D(m,vU);if(c.a<cut)discard;vec3 k=pow(c.rgb,vec3(1./2.2));vec3 n=normalize(vN);gl_FragColor=vec4(mode<.5?k*sqrt(vA):n*.5+.5,1.);}';
+ for(const mode of[0,1]){R.clear();setups.forEach(({t,s,bb},k)=>{const w=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z)*s,h=SPEC[k][1],r=Math.max(w,h/2)*1.03;lods[k].r=r;lods[k].w=w;
+   const sc=new THREE.Scene();sc.add(t);t.scale.setScalar(s);
+   for(const [me,ha,cut] of[[t.branchesMesh,0,0],[t.leavesMesh,1,.4]]){me.material=me.userData.o??(me.userData.o=me.material);const map=me.material.map;me.material=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,side:2,uniforms:{m:{value:map},tint:{value:me.material.color},mode:{value:mode},hasAO:{value:ha},cut:{value:cut}}});}
+   for(let a=0;a<8;a++){const c=new THREE.OrthographicCamera(-r,r,2*r-.02*r,-.02*r,-200,200);const th=a*Math.PI/4;c.position.set(Math.sin(th)*50,0,Math.cos(th)*50);c.lookAt(0,0,0);
+    R.setViewport(a*C,(SPEC.length-1-k)*C,C,C);R.setScissor(a*C,(SPEC.length-1-k)*C,C,C);R.setScissorTest(true);R.render(sc,c);}
+   for(const me of[t.branchesMesh,t.leavesMesh])me.material=me.userData.o;});
+  shots.push(R.domElement.toDataURL('image/png'));}
+ return{lods,shots,leaf:atl.toDataURL('image/png')};};
+window.ready=1;
+</script>

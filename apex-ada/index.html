@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Apex Ada</title>
+<meta name="claude:search" content="Apex Ada, telefonda ve bilgisayarda oynanan gerçekçi 3B araba yarışı oyunu. Açık dünya bir adada serbest sürüş, yapay zekâ rakiplerle yarış ve drift modları var. Gün batımı, yağmur ve gece seçilebilir. Forza Horizon tarzı açık dünya sürüş oyunu, racing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body>
+<div id="root">
+ <canvas id="gl"></canvas>
+ <div id="load"><h1>Apex Ada</h1><p id="ltxt">Ada yükleniyor…</p><div class="bar"><i id="lbar"></i></div><p id="lerr"></p></div>
+ <div id="menu" hidden>
+  <header><h1>Apex Ada</h1><p id="best"></p></header>
+  <nav id="modes">
+   <button data-mode="free"><b>Serbest sürüş</b><span>14 km yol, trafik, beceri puanları</span></button>
+   <button data-mode="race"><b>Yarış</b><span>7 rakip, iki parkur</span></button>
+   <button data-mode="drift"><b>Drift</b><span>Açıyı koru, çarpanı büyüt</span></button></nav>
+  <section id="sub" hidden><button class="back" id="subback">Geri</button><h2 id="subt"></h2><div id="subo"></div><button class="go" id="go">Başla</button></section>
+  <div id="tod" class="seg" role="group" aria-label="Zaman ve hava"></div>
+  <div id="garage"><button class="ar" id="cprev" aria-label="Önceki araç">‹</button><div id="cinfo"><b id="cname"></b><span id="cdesc"></span></div><button class="ar" id="cnext" aria-label="Sonraki araç">›</button><div id="paints"></div></div>
+  <div id="mtools"><button id="bfs">Tam ekran</button><button id="bset">Ayarlar</button></div>
+ </div>
+ <div id="hud" hidden>
+  <canvas id="map" width="300" height="300"></canvas>
+  <div id="race" hidden><div><b id="pos">1</b><span id="posn">/8</span></div><div id="lap"></div><div id="time"></div></div>
+  <div id="score" hidden><b id="dpt">0</b><span id="dinfo"></span></div>
+  <div id="skill"><b id="sk1"></b><span id="sk2"></span></div>
+  <div id="msg"></div><div id="cd"></div>
+  <div id="speed"><svg viewBox="0 0 200 118"><path class="bg" d="M22 108A82 82 0 1 1 178 108" pathLength="100"/><path class="rl" d="M22 108A82 82 0 1 1 178 108" pathLength="100"/><path id="rpm" d="M22 108A82 82 0 1 1 178 108" pathLength="100"/></svg><b id="kmh">0</b><i id="gear">1</i><em id="aids"></em></div>
+  <div id="top"><button id="b-rew" aria-label="Geri sar">Geri sar</button><button id="b-cam">Kamera</button><button id="b-pause" aria-label="Duraklat">II</button></div>
+  <div id="pad"><div id="track"><div id="knob"></div></div></div>
+  <div id="wheel"><svg viewBox="-100 -100 200 200" aria-hidden="true"><g id="wrot"><circle class="w1" r="84"/><circle class="w2" r="84"/><path class="w3" d="M-78 -8C-50 -14 -34 -20 0 -20S50 -14 78 -8L76 14C52 12 38 20 27 34L16 78H-16L-27 34C-38 20 -52 12 -76 14Z"/><circle class="w4" r="15" cy="4"/><path class="w5" d="M-7 -92H7V-76H-7Z"/></g></svg></div>
+  <div id="arrows"><button id="b-l" aria-label="Sol">‹</button><button id="b-r" aria-label="Sağ">›</button></div>
+  <div id="pedals"><button id="b-hand">El freni</button><button id="b-brk">Fren</button><button id="b-gas">Gaz</button></div>
+  <div id="fps"></div>
+  <div id="edit" hidden><b id="e-name"></b><p class="small">Sürükle: taşı. İki parmak: boyutlandır. Boş yere dokun: hepsini seç.</p>
+   <label><span>Boyut</span><input id="e-size" type="range" min="50" max="220"><output id="e-sv"></output></label>
+   <label><span>Görünürlük</span><input id="e-op" type="range" min="15" max="100"><output id="e-ov"></output></label>
+   <div class="ebtn"><button id="e-mir">Sağ/sol değiştir</button><button id="e-res">Sıfırla</button><button id="e-ok">Bitti</button></div></div>
+ </div>
+ <div id="panel" hidden><div class="card"><h2 id="pt"></h2><div id="pb"></div><div id="pa"></div></div></div>
+</div>
+<script type="module" src="js/main.js"></script></body></html>
