@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf8><title>Model önizleme</title><style>body{margin:0;background:#2a3446;overflow:hidden}</style>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CharAnim, loadAnims } from '/src/render/anim.ts';
+await loadAnims('/models/anim.json');
+const q = new URLSearchParams(location.search), names = q.get('m').split(','), views = (q.get('v') || '20').split(',').map(Number), zoom = +(q.get('z') || 2.3), cy = +(q.get('y') || .95), el = +(q.get('e') || 8);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#3a4860'); const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .45;
+const sun = new THREE.DirectionalLight('#fff0d8', 2.6); sun.position.set(3, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 4, bottom: -4 }); s.add(sun);
+const rim = new THREE.DirectionalLight('#8ab8ff', 1.8); rim.position.set(-4, 4, -5); s.add(rim, new THREE.HemisphereLight('#cfe0ff', '#4a4030', .7));
+let i = 0; const n = names.length * views.length; const sp = +(q.get('s') || 1.7);
+for (const nm of names) { const g = await new GLTFLoader().loadAsync(`/models/${nm}.glb`);
+  for (const v of views) { const { clone } = await import('three/addons/utils/SkeletonUtils.js'); const o = clone(g.scene); o.traverse(m => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    });
+    const cl = (q.get('a') || 'idle').split(','), A = new CharAnim(o), cn = cl[i % cl.length].split(':'); if (cn[1]) { A.setBase('idle'); A.play(cn[0], undefined, true, true); A.update(+cn[1], 1, +(q.get('l') || 0)); } else { A.setBase(cn[0]); for (let z = 0; z < 40; z++) A.update(.03, 1, +(q.get('l') || 0)); }
+    o.position.x = (i++ - (n - 1) / 2) * sp; o.rotation.y = v * Math.PI / 180; s.add(o); } }
+const H = zoom, c = new THREE.OrthographicCamera(-H / 2 * innerWidth / innerHeight, H / 2 * innerWidth / innerHeight, H / 2, -H / 2, .1, 50), a = el * Math.PI / 180; c.position.set(0, cy + Math.sin(a) * 10, Math.cos(a) * 10); c.lookAt(0, cy, 0); r.render(s, c); window.hazir = 1;
+</script>
