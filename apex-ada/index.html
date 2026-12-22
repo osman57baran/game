@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Apex Ada</title>
-<meta name="claude:search" content="Apex Ada, telefonda ve bilgisayarda oynanan gerçekçi 3B araba yarışı oyunu. Açık dünya bir adada serbest sürüş, yapay zekâ rakiplerle yarış ve drift modları var. Gün batımı, yağmur ve gece seçilebilir. Forza Horizon tarzı açık dünya sürüş oyunu, racing game.">
+<meta name="claude:search" content="Apex Ada, telefonda ve bilgisayarda oynanan gerçekçi 3B araba yarışı oyunu. Ada, kanyon, karlı dağ ve şehir haritalarında serbest sürüş, yapay zekâ rakiplerle yarış ve drift modları var. Gün batımı, yağmur ve gece seçilebilir. Forza Horizon tarzı açık dünya sürüş oyunu, racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -10,10 +10,11 @@
  <div id="menu" hidden>
   <header><h1>Apex Ada</h1><p id="best"></p></header>
   <nav id="modes">
-   <button data-mode="free"><b>Serbest sürüş</b><span>14 km yol, trafik, beceri puanları</span></button>
+   <button data-mode="free"><b>Serbest sürüş</b><span>Trafik, hız tuzakları, beceri puanları</span></button>
    <button data-mode="race"><b>Yarış</b><span>7 rakip, iki parkur</span></button>
    <button data-mode="drift"><b>Drift</b><span>Açıyı koru, çarpanı büyüt</span></button></nav>
   <section id="sub" hidden><button class="back" id="subback">Geri</button><h2 id="subt"></h2><div id="subo"></div><button class="go" id="go">Başla</button></section>
+  <div id="maps" role="group" aria-label="Harita"></div>
   <div id="tod" class="seg" role="group" aria-label="Zaman ve hava"></div>
   <div id="garage"><button class="ar" id="cprev" aria-label="Önceki araç">‹</button><div id="cinfo"><b id="cname"></b><span id="cdesc"></span></div><button class="ar" id="cnext" aria-label="Sonraki araç">›</button><div id="paints"></div></div>
   <div id="mtools"><button id="bfs">Tam ekran</button><button id="bset">Ayarlar</button></div>

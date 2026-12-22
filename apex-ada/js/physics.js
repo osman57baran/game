@@ -53,9 +53,10 @@ export class Vehicle{
     const rt=Math.max(900,rpmW,launch+900*(1-this.thr));this.rpm+=(rt-this.rpm)*Math.min(1,dt*(this.shift>0?14:32));
     if(this.shift>0)this.shift-=dt;
     else if(!this.reverse&&!this.manual){const g=this.gear,vr=Math.abs(vf)/W[2].r*s.final*9.549;const slip=rpmW/(Math.max(vr*s.gears[g-1],600));
-      const up=lerp(.62,.965,smooth(.2,.75,this.thr))*s.red;
-      if(g<s.gears.length&&rpmW>up&&(slip<1.22||s.drift&&g<4&&slip<2.8&&rpmW>s.red*.975)&&this.airT<.1){this.doShift(1);}
-      else if(g>1){const dn=vr*s.gears[g-2];if(dn<lerp(.42,.80,Math.max(smooth(.3,.9,this.thr),this.brk*.85))*s.red*(this.thr>.8?1:.95)&&!I.hand&&(Math.abs(this.beta)<.2||rpmW<s.red*.42))this.doShift(-1);}}
+      const up=lerp(.5,s.drift&&Math.abs(this.beta)>.15?.95:.925,smooth(.2,.95,this.thr))*s.red;
+      if(this.hold>0)this.hold-=dt;this.revT=rpmW>s.red*(s.drift&&Math.abs(this.beta)>.15?.95:.84)&&slip>1.05?(this.revT||0)+dt:0; // patinajda bile devir kesicide takılı kalma
+      if(g<s.gears.length&&rpmW>up&&(slip<1.22||s.drift&&g<4&&slip<2.8&&rpmW>s.red*.975)&&this.airT<.1||g<s.gears.length&&this.revT>.35&&Math.abs(vf)>5&&vr*s.gears[g]>s.red*.4&&this.airT<.1){this.doShift(1);this.revT=0;this.hold=1.6;this.hv=Math.abs(vf);}
+      else if(g>1){const dn=vr*s.gears[g-2];if(dn<lerp(.42,.80,Math.max(smooth(.3,.9,this.thr),this.brk*.85))*s.red*(this.thr>.8?1:.95)&&!I.hand&&!(this.hold>0&&this.brk<.1&&Math.abs(vf)>this.hv*.9)&&(Math.abs(this.beta)<.2||rpmW<s.red*.42))this.doShift(-1);}}
     let T=0;if(this.shift<=0){const x=this.rpm/s.red;T=curve(x)*s.peakNm*s.power*this.thr*this.boost;if(this.rpm>s.red*1.005){T=0;this.limiter=.05;}
       if(this.thr<.08)T-=(28+x*62)*(1-this.thr*12)*(this.rpm>1000?1:0);}
     if(this.limiter>0)this.limiter-=dt;
@@ -164,7 +165,7 @@ export class Vehicle{
     const sp=Math.hypot(p[0],p[2]);const g0=Math.floor((p[2]+2048)/12),g1=Math.floor((p[0]+2048)/12);
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=w.tgrid.get((g0+a)*400+g1+b);if(!l)continue;for(const i of l){const it=w.items,t=it[i*4+2]&15;if(t===4)continue;const sc=it[i*4+3]/1000,rad=t===5?.85*sc:.3*sc;this.circle(it[i*4]/8,it[i*4+1]/8,rad,1);}}
     if(w.statics)for(const c of w.statics.near(p[0],p[2]))this.circle(c[0],c[1],c[2],c[3]);
-    for(const h of w.houses){const dx=p[0]-h[0],dz=p[2]-h[1];if(dx*dx+dz*dz>240)continue;const c=Math.cos(h[2]),s=Math.sin(h[2]);
+    for(const h of w.houses){const dx=p[0]-h[0],dz=p[2]-h[1];const hr=h[3]+h[4]+4;if(dx*dx+dz*dz>hr*hr)continue;const c=Math.cos(h[2]),s=Math.sin(h[2]);
       for(const k of corner){const x=p[0]+R[0]*k[0]+R[2]*k[1]-h[0],z=p[2]+R[6]*k[0]+R[8]*k[1]-h[1];const u=x*c-z*s,v=x*s+z*c;const pu=h[3]-Math.abs(u),pv=h[4]-Math.abs(v);if(pu>0&&pv>0){let nu=0,nv=0,pen;if(pu<pv){nu=sign(u);pen=pu;}else{nv=sign(v);pen=pv;}const nx=nu*c+nv*s,nz=-nu*s+nv*c;p[0]+=nx*pen*.5;p[2]+=nz*pen*.5;const hv=this.impulse(x+h[0],p[1],z+h[1],nx,0,nz,.15,.3);if(hv>.6)this.hits.push({k:2,v:hv,x:x+h[0],y:p[1],z:z+h[1],nx,nz});}}}
     // takla koruması
     if(R[4]<.25&&Math.hypot(...this.v)<4){this.flip=(this.flip||0)+dt;}else this.flip=0;

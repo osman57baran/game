@@ -4,7 +4,7 @@ export const SIZE=4096,N=1024,CELL=4,HALF=2048,SH=3.2; // SH: çakıl banket gen
 export const PLAZA={x:0,z:1112,hx:95,hz:58};
 export class World{
   constructor(h16,meta,items){
-    this.H=new Float32Array(N*N);for(let i=0;i<N*N;i++)this.H[i]=h16[i]/65535*(meta.hmax-meta.hmin)+meta.hmin;
+    this.map=meta.map||'ada';this.hmax=meta.hmax;this.H=new Float32Array(N*N);for(let i=0;i<N*N;i++)this.H[i]=h16[i]/65535*(meta.hmax-meta.hmin)+meta.hmin;
     this.roads=meta.roads.map(r=>({...r,n:r.x.length,step:2}));
     this.plazaH=meta.plazaH;this.houses=meta.houses;this.lamps=meta.lamps;
     this.items=items;this.nTrees=items.length/4;
@@ -51,8 +51,8 @@ export class World{
     q.y=h;q.type=type;return q;}
   rail(r,i,side){return (r.flags[i]>>(side>0?1:0))&1;}
 }
-export async function loadWorld(get){
-  const [m,h,t]=await Promise.all([get('assets/world.json','json'),get('assets/height.bin','arrayBuffer'),get('assets/trees.bin','arrayBuffer')]);
+export async function loadWorld(get,map='ada'){const d='assets/maps/'+map+'/';
+  const [m,h,t]=await Promise.all([get(d+'world.json','json'),get(d+'height.bin','arrayBuffer'),get(d+'trees.bin','arrayBuffer')]);
   // delta kodlu yükseklik
   const lo=new Uint8Array(h),n=N*N,H=new Uint16Array(n);
   for(let j=0;j<N;j++){let p=0;for(let i=0;i<N;i++){const k=j*N+i;p=(p+(lo[k]|lo[n+k]<<8))&65535;H[k]=p;}}

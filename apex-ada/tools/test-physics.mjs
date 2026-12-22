@@ -1,7 +1,7 @@
 // Fizik doğrulama: hızlanma, fren, viraj, drift, YZ turu
 import fs from 'fs';import {loadWorld,World} from '../js/world.js';import {Vehicle,SPECS} from '../js/physics.js';import {Line,Driver} from '../js/ai.js';
 const get=async(f,t)=>{const b=fs.readFileSync(new URL('../'+f,import.meta.url));return t==='json'?JSON.parse(b):b.buffer.slice(b.byteOffset,b.byteOffset+b.length);};
-const W=await loadWorld(get);
+const MAP=process.argv[2]||'ada';const W=await loadWorld(get,MAP);
 const flat=Object.create(W);flat.surface=(x,z,q)=>{q.y=0;q.type=0;q.road=null;return q;};flat.near=(x,z,q)=>{q.road=null;return q;};flat.tgrid=new Map();flat.houses=[];
 const dt=1/60;const bad=[];const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n,x??'');if(!c)bad.push(n);};
 for(const [k,s] of Object.entries(SPECS)){console.log(s.name);const c=new Vehicle(flat,s);c.assist={abs:true,tcs:1,esc:1,steer:.75};c.reset(0,0,0,0);for(let i=0;i<60;i++)c.step(dt);
@@ -17,5 +17,5 @@ for(const [k,s] of Object.entries(SPECS)){console.log(s.name);const c=new Vehicl
  ok('sürekli drift',ang/n>.3&&ang/n<1.1,(ang/n*57.3).toFixed(0)+'° ort, min '+(mn*57.3).toFixed(0)+'°, hız '+(sp/n*3.6).toFixed(0));}
 for(const [ri,k] of[[0,'apex'],[0,'storm'],[1,'apex']]){const l=new Line(W,ri),r=W.roads[ri];const c=new Vehicle(W,SPECS[k]);const i0=ri?8:0;c.reset(l.x[i0],r.h[i0],l.z[i0],Math.atan2(r.tx[i0],r.tz[i0]));const d=new Driver(c,l,.95);let t=0,mx=0,off=0,hits=0,prev=0,lap=0,sum=0;const T0=performance.now();
  while(t<330){d.update(dt,[]);c.step(dt);t+=dt;if(c.hits.length){hits+=c.hits.length;c.hits.length=0;}const q=d.q;if(q.road){const dl=q.s-prev;if(Math.abs(dl)<50)sum+=dl;prev=q.s;if(Math.abs(q.d)>r.half+1)off+=dt;}mx=Math.max(mx,c.speed);if(sum>r.len-40){lap=t;break;}if(d.stuck>4){console.log('  takıldı',q.s,c.p,q.d);break;}}
- ok(`YZ ${r.name} ${k}`,lap>0,`${lap.toFixed(0)}s ort ${(r.len/lap*3.6).toFixed(0)} maks ${(mx*3.6).toFixed(0)} km/h, yol dışı ${off.toFixed(1)}s çarpma ${hits} cpu ${((performance.now()-T0)/t/60*1000).toFixed(0)}µs/kare`);}
+ ok(`YZ ${r.name} ${k}`,lap>0&&off<3&&hits<4,`${lap.toFixed(0)}s ort ${(r.len/lap*3.6).toFixed(0)} maks ${(mx*3.6).toFixed(0)} km/h, yol dışı ${off.toFixed(1)}s çarpma ${hits} cpu ${((performance.now()-T0)/t/60*1000).toFixed(0)}µs/kare`);}
 console.log(bad.length?'BAŞARISIZ: '+bad.join(', '):'TÜMÜ GEÇTİ');
