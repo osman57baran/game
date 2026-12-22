@@ -6,7 +6,7 @@ Telefonda oynanan 3B araba oyunu: serbest sürüş, yarış ve drift. Three.js /
 
 Haritalar: `assets/maps/{ada,kanyon,kar,sehir}`. Yeniden üretmek için `node tools/build-world.mjs assets/maps/kar kar`.
 
-Testler: `node tools/test-physics.mjs [harita]`, `node tools/test-gearbox.mjs`. Tarayıcı testleri Playwright ister: `node tools/test-game.mjs`, `node tools/test-maps.mjs`, `node tools/test-controls.mjs`.
+Testler: `node tools/test-physics.mjs [harita]`, `node tools/test-gearbox.mjs`. Tarayıcı testleri Playwright ister: `node tools/test-game.mjs`, `node tools/test-maps.mjs`, `node tools/test-rate.mjs`, `node tools/test-controls.mjs`.
 
 ## Kaynaklar
 - Araç: "Car Concept", Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0 (değiştirildi)

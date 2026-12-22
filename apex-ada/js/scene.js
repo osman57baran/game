@@ -47,14 +47,14 @@ export class Scenery{
       frag:`uniform sampler2D uT1,tG,tR,tD,nR,nD,tA;vec3 tn;float gRough,gWetT;`,
       color:`vec2 P=vWP.xz;vec4 t1=texture2D(uT1,(P+2050.)/4096.);vec2 n2=t1.xy*2.-1.;tn=normalize(vec3(n2.x,sqrt(max(.05,1.-dot(n2,n2))),n2.y));
         float dist=distance(vWP,cameraPosition);float sl=1.-tn.y;float m1=vn(P*.021),m2=vn(P*.13+7.),m3=vn(P*.0043+3.);
-        float nf=smoothstep(140.,30.,dist);vec3 px=dFdx(vWP),py=dFdy(vWP);
-        vec3 g1=texture2D(tG,P*.27).rgb,g2=texture2D(tG,P.yx*.043+.3).rgb;vec3 d1=texture2D(tD,P*.33).rgb;vec3 dt=mix(d1,texture2D(tD,P*.05).rgb,.5-.3*nf);float gl=dot(g1,vec3(.33));
+        float nf=smoothstep(140.,30.,dist)*uDet;vec3 px=dFdx(vWP),py=dFdy(vWP);
+        vec3 g1=texture2D(tG,P*.27).rgb,g2=texture2D(tG,P.yx*.043+.3).rgb;vec3 d1=texture2D(tD,P*.33).rgb;vec3 dt=d1;float gl=dot(g1,vec3(.33));
         #if BIO==1
         vec3 gr=mix(vec3(.60,.315,.165),vec3(.72,.47,.27),smoothstep(.25,.75,m1*.6+m3*.4))*(.50+dt.g*1.9);float rip=sin((P.x*.8+P.y*.5+vn(P*.11)*7.)*2.6);gr*=1.+.07*rip*nf*smoothstep(.12,.03,sl);gr=mix(gr,gr*vec3(.72,.62,.55),smoothstep(.55,.8,m2)*.5);
         #elif BIO==2
         vec3 gr=vec3(.72,.77,.86)*(.86+.12*m1+.08*m2)*(.93+.14*gl);
         #else
-        float g3=texture2D(tG,P*.0093+.7).g;vec3 gr=mix(g2,g1,.35+.4*nf)*vec3(.86,.78,.66);gr*=.55+gr.g*2.6;gr*=.72+g3*1.5;
+        vec3 gr=mix(g2,g1,.35+.4*nf)*vec3(.86,.78,.66);gr*=.55+gr.g*2.6;gr*=.96+.42*m1;
         vec3 dry=vec3(dot(gr,vec3(.34,.5,.16)))*vec3(1.62,1.24,.66);float dq=smoothstep(.34,.80,m1*.38+m3*.42+m2*.22+(vn(P*.9)-.5)*.16);gr=mix(gr,dry,dq*.85);gr*=.72+.5*m2*.6+.22*m1;
         #endif
         float wr=smoothstep(.16,.30,sl+(m2-.5)*.13+(gl-.2)*.12);
@@ -82,8 +82,10 @@ export class Scenery{
         float sa=0.;
         #endif
         vec2 dn=(texture2D(nD,P*.33).xy*2.-1.)*.55*nf;
-        if(wr>.01){vec3 bw=pow(abs(tn),vec3(4.));bw/=bw.x+bw.y+bw.z;
-          #define TR(S,k) (textureGrad(S,vWP.zy*k,px.zy*k,py.zy*k).rgb*bw.x+textureGrad(S,vWP.xz*k,px.xz*k,py.xz*k).rgb*bw.y+textureGrad(S,vWP.xy*k,px.xy*k,py.xy*k).rgb*bw.z)
+        if(wr>.01){vec3 bw=pow(abs(tn),vec3(7.));bw/=bw.x+bw.y+bw.z;
+          // tek eksen: komşu eksenler gürültüyle karışır, zamansal birikim yumuşatır (3 yerine 1 okuma)
+          float br=ign(gl_FragCoord.xy);int ax=br<bw.x?0:br<bw.x+bw.y?1:2;vec2 rq=ax==0?vWP.zy:ax==1?vWP.xz:vWP.xy,rx=ax==0?px.zy:ax==1?px.xz:px.xy,ry=ax==0?py.zy:ax==1?py.xz:py.xy;
+          #define TR(S,k) textureGrad(S,rq*k,rx*k,ry*k).rgb
           vec3 rk=TR(tR,.055);if(nf>.01)rk=mix(rk,TR(tR,.31)*1.25*rk*3.3,.45*nf);
           #if BIO==1
           float bb=vWP.y*.15+vn(P*.011)*2.2+vn(P*.06)*.5,s1=vn(vec2(bb*1.6,3.)),s2=vn(vec2(bb*5.3,9.)),s3=vn(vec2(vWP.y*2.1,vn(P*.09)*2.));rk=vec3(dot(rk,vec3(.33)))*4.1*mix(vec3(.46,.165,.085),vec3(.74,.45,.27),smoothstep(.3,.7,s1))*(.72+.5*s2)*(.86+.28*s3);
@@ -92,7 +94,7 @@ export class Scenery{
           #else
           rk*=mix(vec3(1.),vec3(1.12,1.,.86),vn(vWP.xy*.05+vWP.z*.03));
           #endif
-          col=mix(col,rk,wr);vec2 q=bw.y>bw.x?vWP.xz:vWP.zy,qx=bw.y>bw.x?px.xz:px.zy,qy=bw.y>bw.x?py.xz:py.zy;dn=mix(dn,(textureGrad(nR,q*.055,qx*.055,qy*.055).xy*2.-1.)*1.1,wr);
+          col=mix(col,rk,wr);if(uDet>.5)dn=mix(dn,(textureGrad(nR,rq*.055,rx*.055,ry*.055).xy*2.-1.)*1.1,wr);
           #if BIO==2
           col=mix(col,vec3(.72,.77,.86)*(.9+.15*m2),smoothstep(.36,.24,sl+(m2-.5)*.16+(vn(P*.7)-.5)*.10)*wr);
           #endif

@@ -9,9 +9,9 @@ const NOI=(()=>{const n=256,d=new Uint8Array(n*n);let a=12345;for(let i=0;i<n*n;
     `+c.slice(b+6);
   C.shadowmap_pars_fragment='#ifndef FRM\n#define FRM\nuniform float uFrm;\n#endif\n'+c;}
 export const U={uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uAmbUp:{value:new THREE.Color()},uAmbDn:{value:new THREE.Color()},
-  uFog:{value:.00022},uTime:{value:0},uWet:{value:0},uNight:{value:0},uVis:{value:null},uShC:{value:new THREE.Vector3()},uHgt:{value:null},uT1:{value:null},uDepth:{value:null},uSky:{value:null},uLamp:{value:new THREE.Color(1,.62,.3)},uWind:{value:.5},uShR:{value:50},uNoi:{value:NOI},uFrm:{value:0},uBio:{value:0},uCloud:{value:0}};
+  uFog:{value:.00022},uTime:{value:0},uWet:{value:0},uNight:{value:0},uVis:{value:null},uShC:{value:new THREE.Vector3()},uHgt:{value:null},uT1:{value:null},uDepth:{value:null},uSky:{value:null},uLamp:{value:new THREE.Color(1,.62,.3)},uWind:{value:.5},uShR:{value:50},uNoi:{value:NOI},uFrm:{value:0},uBio:{value:0},uCloud:{value:0},uDet:{value:1}};
 export const GL_COMMON=`
-uniform vec3 uSun,uSunCol,uHor,uAmbUp,uAmbDn,uShC,uLamp;uniform float uFog,uTime,uWet,uNight,uShR,uBio,uCloud;uniform sampler2D uVis,uNoi;
+uniform vec3 uSun,uSunCol,uHor,uAmbUp,uAmbDn,uShC,uLamp;uniform float uFog,uTime,uWet,uNight,uShR,uBio,uCloud,uDet;uniform sampler2D uVis,uNoi;
 #ifndef FRM
 #define FRM
 uniform float uFrm;
@@ -89,20 +89,20 @@ export class Post{
       vec3 hist(vec2 uv){vec2 p=uv*out_,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2;vec2 a=(c-1.)/out_,b=(c+w2/w)/out_,e=(c+2.)/out_;
         vec4 s=vec4(texture2D(h,vec2(b.x,a.y)).rgb,1.)*w.x*w0.y+vec4(texture2D(h,vec2(a.x,b.y)).rgb,1.)*w0.x*w.y+vec4(texture2D(h,b).rgb,1.)*w.x*w.y+vec4(texture2D(h,vec2(e.x,b.y)).rgb,1.)*w3.x*w.y+vec4(texture2D(h,vec2(b.x,e.y)).rgb,1.)*w.x*w3.y;return max(s.rgb/s.a,0.);}
       void main(){vec2 q=v*lo+jit;ivec2 mx=ivec2(lo)-1,c=clamp(ivec2(floor(q)),ivec2(0),mx);vec3 s=vec3(0.),m=vec3(0.),m2=vec3(0.);float ws=0.,wc=0.,zc=1.;ivec2 zp=c;
-        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ivec2 k=clamp(c+ivec2(i,j),ivec2(0),mx);vec3 x=pk(texelFetch(t,k,0).rgb);vec2 e=vec2(k)+.5-q;float w=exp(-2.3*dot(e,e));s+=x*w;ws+=w;wc=max(wc,w);m+=x;m2+=x*x;if(i==0||j==0){float z=texelFetch(d,k,0).r;if(z<zc){zc=z;zp=k;}}}
-        s/=ws;m/=9.;vec3 sd=sqrt(max(m2/9.-m*m,0.));
+        for(int i=0;i<5;i++){ivec2 k=clamp(c+(i==0?ivec2(0):i==1?ivec2(1,0):i==2?ivec2(-1,0):i==3?ivec2(0,1):ivec2(0,-1)),ivec2(0),mx);vec3 x=pk(texelFetch(t,k,0).rgb);vec2 e=vec2(k)+.5-q;float w=exp(-2.3*dot(e,e));s+=x*w;ws+=w;wc=max(wc,w);m+=x;m2+=x*x;float z=texelFetch(d,k,0).r;if(z<zc){zc=z;zp=k;}}
+        s/=ws;m/=5.;vec3 sd=sqrt(max(m2/5.-m*m,0.));
         vec2 us=(vec2(zp)+.5-jit)/lo;vec4 wp=iVP*vec4(us*2.-1.,zc*2.-1.,1.);vec3 P=wp.xyz/wp.w,L=(carI*vec4(P,1.)).xyz;
         bool car=ck>.5?distance(P,cam)<1.9:abs(L.x)<1.25&&L.y>-.36&&L.y<1.1&&abs(L.z)<2.6;
         vec4 pp=pVP*vec4(car?(carM*vec4(P,1.)).xyz:P,1.);vec2 ve=us-(pp.xy/pp.w*.5+.5),hu=v-ve;
         vec3 o=s;if(rst<.5&&pp.w>0.&&all(greaterThan(hu,vec2(0.)))&&all(lessThan(hu,vec2(1.)))){vec3 H=yc(hist(hu));float sp=length(ve*out_);float g=mix(1.6,1.,clamp(sp*.05,0.,1.));vec3 u=(H-m)/max(sd*g,vec3(1e-4));float k=max(abs(u.x),max(abs(u.y),abs(u.z)));if(k>1.)H=m+(H-m)/k;
-          float a=clamp((.035+.10*wc)*(1.+min(sp*.04,1.))+(car?.05:0.),.03,.3);o=mix(H,s,a);}
+          float a=clamp((.05+.15*wc)*(1.+min(sp*.06,1.2))+(car?.12*wc:0.),.05,.42);o=mix(H,s,a);}
         gl_FragColor=vec4(max(rg(o),0.),car?1.:0.);}`);
     this.down=M({t:{value:null},px:{value:V2()},first:{value:0}},`uniform sampler2D t;uniform vec2 px;uniform float first;${UNP}
       vec3 s(vec2 o){vec3 c=texture2D(t,v+o*px).rgb;if(first>.5){c=min(unp(c),vec3(40.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.9,2.6,l);c/=1.+l*.12;}return c;}
       void main(){vec3 c=s(vec2(0))*.25;c+=(s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.125;c+=(s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2))+s(vec2(0,2)))*.0625;gl_FragColor=vec4(c,1.);}`);
     this.up=M({t:{value:null},b:{value:null},px:{value:V2()}},`uniform sampler2D t,b;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*.25;c+=(texture2D(t,v+px*vec2(1,0)).rgb+texture2D(t,v-px*vec2(1,0)).rgb+texture2D(t,v+px*vec2(0,1)).rgb+texture2D(t,v-px*vec2(0,1)).rgb)*.125;c+=(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1,-1)).rgb+texture2D(t,v+px*vec2(-1,1)).rgb)*.0625;gl_FragColor=vec4(c*.82+texture2D(b,v).rgb,1.);}`);
-    this.fin=M({t:{value:null},d:{value:null},raw:{value:null},b:{value:null},px:{value:V2()},lk:{value:V2()},lj:{value:V2()},lm:{value:V2()},exp_:{value:1},bl:{value:.07},iVP:{value:M4()},pVP:{value:M4()},VP:{value:M4()},cam:{value:new THREE.Vector3()},mb:{value:.6},vig:{value:1},wet:{value:0},time:{value:0},sunS:{value:new THREE.Vector3()},sunC:{value:new THREE.Color()},drops:{value:0},sat:{value:1.08},tint:{value:new THREE.Color(1,1,1)},nf:{value:new THREE.Vector2(.1,6000)},sharp:{value:.6},hit:{value:0}},`
-      uniform sampler2D t,b,raw;uniform highp sampler2D d;uniform vec2 px,nf,lk,lj,lm;uniform float exp_,bl,mb,vig,wet,time,drops,sat,sharp,hit;uniform mat4 iVP,pVP,VP;uniform vec3 cam,sunS,sunC,tint;${UNP}
+    this.fin=M({t:{value:null},d:{value:null},raw:{value:null},b:{value:null},px:{value:V2()},lk:{value:V2()},lj:{value:V2()},lm:{value:V2()},exp_:{value:1},bl:{value:.07},iVP:{value:M4()},pVP:{value:M4()},VP:{value:M4()},cam:{value:new THREE.Vector3()},mb:{value:.6},vig:{value:1},wet:{value:0},time:{value:0},sunS:{value:new THREE.Vector3()},sunC:{value:new THREE.Color()},drops:{value:0},sat:{value:1.08},tint:{value:new THREE.Color(1,1,1)},nf:{value:new THREE.Vector2(.1,6000)},sharp:{value:.85},hit:{value:0}},`
+      uniform sampler2D t,b,raw;uniform highp sampler2D d;uniform vec2 px,nf,lk,lj,lm;varying float vO;uniform float exp_,bl,mb,vig,wet,time,drops,sat,sharp,hit;uniform mat4 iVP,pVP,VP;uniform vec3 cam,sunS,sunC,tint;${UNP}
       float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       vec2 lu(vec2 u){return min(u*lk+lj,lm);} // ekran uv -> düşük çözünürlüklü hedef uv
       vec3 wpos(vec2 uv,float z){vec4 p=iVP*vec4(uv*2.-1.,z*2.-1.,1.);return p.xyz/p.w;}
@@ -127,11 +127,12 @@ export class Post{
           float F=.04+.96*pow(1.-max(-V.y,0.),5.);if(hc.x>=0.)c=mix(c,hc*.9,clamp(refl*fd*(F*1.3+.06),0.,.85));}
         #endif
         c+=texture2D(b,uv).rgb*bl;
-        if(sunS.z>0.){vec2 a=vec2(px.y/px.x,1.);vec2 sp=(uv-sunS.xy)*a;float o=0.;for(int i=0;i<4;i++){vec2 k=vec2(float(i&1)-.5,float(i>>1)-.5)*.012;o+=step(.99999,texture2D(d,lu(clamp(sunS.xy+k,0.,1.))).r)*.25;}
-          o*=smoothstep(1.25,.6,max(abs(sunS.x*2.-1.),abs(sunS.y*2.-1.)));if(o>0.){float l=length(sp);c+=sunC*o*(.012/(l*l*9.+.05));vec2 g=(uv-.5)*a;vec2 sx=(sunS.xy-.5)*a;for(int i=0;i<4;i++){float k=-.35-.42*float(i);float r=.03+.022*float(i);float e=length(g-sx*k);c+=sunC*o*vec3(.7,.9+.1*float(i),1.-.2*float(i))*smoothstep(r,r*.8,e)*.0045;}}}
+        if(sunS.z>0.){vec2 a=vec2(px.y/px.x,1.);vec2 sp=(uv-sunS.xy)*a;float o=vO;if(o>0.){float l=length(sp);c+=sunC*o*(.012/(l*l*9.+.05));vec2 g=(uv-.5)*a;vec2 sx=(sunS.xy-.5)*a;for(int i=0;i<4;i++){float k=-.35-.42*float(i);float r=.03+.022*float(i);float e=length(g-sx*k);c+=sunC*o*vec3(.7,.9+.1*float(i),1.-.2*float(i))*smoothstep(r,r*.8,e)*.0045;}}}
         c*=exp_*tint;vec2 q=v-.5;c*=mix(1.,1.-dot(q,q)*1.15,vig);
         c=aces(c*1.35);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.14);c+=vec3(.5,.02,.0)*hit*dot(q,q)*1.6;
         c+=(h(gl_FragCoord.xy+fract(time)*97.)-.5)*.014;gl_FragColor=vec4(c,1.);}`);
+    // güneş örtülmesi köşe başına bir kez hesaplanır
+    this.fin.vertexShader=`varying vec2 v;varying float vO;uniform highp sampler2D d;uniform vec3 sunS;uniform vec2 lk,lj,lm;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);vO=0.;if(sunS.z>0.){for(int i=0;i<4;i++){vec2 k=vec2(float(i&1)-.5,float(i>>1)-.5)*.012;vO+=step(.99999,textureLod(d,min(clamp(sunS.xy+k,0.,1.)*lk+lj,lm),0.).r)*.25;}vO*=smoothstep(1.25,.6,max(abs(sunS.x*2.-1.),abs(sunS.y*2.-1.)));}}`;
     this.mips=[];this.pVP=M4();this.first=true;this.fr=0;this.scale=.66;this.max=.8;this.pCar=M4();this.H=[];}
   config({mblur,rain,ssr=16}){const k=[mblur,rain,ssr].join();if(k===this.ck)return;this.ck=k;this.fin.defines={SSRN:ssr};if(mblur)this.fin.defines.MBLUR=1;if(rain)this.fin.defines.RAIN=1;this.fin.needsUpdate=true;}
   // w,h: çıkış; max: ayrılacak en büyük iç ölçek. İç ölçek değişimi bellek ayırmaz.

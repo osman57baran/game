@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.apexada.game" android:versionCode="2" android:versionName="2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.apexada.game" android:versionCode="3" android:versionName="2.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
   <application android:label="Apex Ada" android:icon="@drawable/icon" android:theme="@style/Oyun" android:hardwareAccelerated="true" android:appCategory="game" android:allowBackup="true">
