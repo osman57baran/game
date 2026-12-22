@@ -1,3 +1,4 @@
+import { APP_BUILD } from '../version';
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { MatchConfig, PlayerSlot } from '../sim/World';
 import type { Position, SummonerId } from '../sim/types';
@@ -15,7 +16,8 @@ import { Rng } from '../core/math';
  * - Belirli aralıklarla durum özeti (hash) gönderilir; uyuşmazlık olursa oyuncu uyarılır.
  */
 
-export const NET_VERSION = 2;
+/** Kilitli adım için iki cihazda aynı yayın çalışmalı. */
+export const NET_VERSION = 1000 + APP_BUILD;
 export const MAX_PLAYERS = 10;
 const ID_PREFIX = 'kristalvadisi-v2-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

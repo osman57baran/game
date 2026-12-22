@@ -98,6 +98,17 @@ npm run apk
 # çıktı: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### Otomatik güncelleme
+
+Uygulama her açılışta bu repodaki `yayin/surum.json` dosyasına bakar (önce `main`, sonra geliştirme dalı). Yeni sürüm varsa yalnızca değişen dosyaları arka planda indirir ve SHA-256 özetleriyle doğrular. Oyuncu **Şimdi geç**'e basarsa hemen, basmazsa bir sonraki açılışta yeni sürüme geçilir. Yeni sürüm açılamazsa önceki sürüme dönülür. İnternet yoksa oyun eldeki sürümle açılır.
+
+```bash
+npm run yayinla -- "Bu sürümde ne değişti"
+git add surum.json yayin && git commit && git push
+```
+
+Android tarafı (`android/`, Capacitor eklentileri) değişirse bu yol yetmez: `versionCode` ile `surum.json` içindeki `enAzUygulama` artırılıp yeni APK dağıtılmalıdır.
+
 ## Mimari
 
 ```

@@ -1,5 +1,6 @@
 import './ui/style.css';
 import { loadAssets } from './render/assets';
+import { applyDownloaded, checkForUpdate, confirmReady } from './update';
 import { Menus } from './ui/menus';
 import { Game, type GameOptions } from './game/Game';
 import type { MatchConfig } from './sim/World';
@@ -18,6 +19,7 @@ let game: Game | null = null;
 let menus: Menus | null = null;
 
 async function start(): Promise<void> {
+  if (await applyDownloaded()) return;
   const bar = app.querySelector<HTMLElement>('.boot-bar i');
   const text = app.querySelector<HTMLElement>('.boot small');
   try {
@@ -36,12 +38,15 @@ async function start(): Promise<void> {
   });
   menus = m;
   m.show();
+  void confirmReady().then(checkForUpdate);
 
   function launch(config: MatchConfig, opts: GameOptions = {}): void {
     m.hide();
+    document.body.classList.add('in-game');
     game = new Game(gameRoot, config, settings, {
       onExit: (r) => {
         game = null;
+        document.body.classList.remove('in-game');
         if (r.reason) {
           m.online();
           showNotice(r.reason);

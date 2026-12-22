@@ -3,6 +3,7 @@ import type { ChampionDef } from '../sim/defs';
 import type { MatchConfig, PlayerSlot } from '../sim/World';
 import type { Position, SummonerId } from '../sim/types';
 import { portrait } from '../render/portraits';
+import { APP_BUILD } from '../version';
 import { Showcase } from '../render/Showcase';
 import { ROLE_ICONS, ROLE_NAMES, POSITION_NAMES, abilityDescription, escapeHtml, cooldownText } from './text';
 import { SUMMONER_INFO } from '../sim/championSystem';
@@ -96,7 +97,7 @@ export class Menus {
         <button data-go="help">❔ Nasıl Oynanır</button>
         <button data-go="settings">⚙ Ayarlar</button>
       </div>
-      <div class="menu-foot">Beden temeli: MakeHuman (CC0) · Hareketler: KayKit, Kay Lousberg (CC0) · v2.0</div>`,
+      <div class="menu-foot">Beden temeli: MakeHuman (CC0) · Hareketler: KayKit, Kay Lousberg (CC0) · v2.0.${APP_BUILD}</div>`,
     );
     box.addEventListener('click', (e) => {
       const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go;
