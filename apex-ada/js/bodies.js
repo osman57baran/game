@@ -1,4 +1,4 @@
-// Kodla üretilen gövdeler: kas arabası, hatchback, SUV ve açık tekerlekli Formula aracı.
+// Kodla üretilen açık tekerlekli Formula aracı.
 // Birim metre, y yerden yükseklik, +z ileri, +x sol. Cam, far, panel çizgisi gibi keskin ayrıntılar gölgelendiricide maskelenir.
 import * as THREE from 'three';
 import {mergeGeometries} from '../lib/jsm/BufferGeometryUtils.js';
@@ -22,58 +22,7 @@ const MAT=(name,o)=>{const m=new THREE.MeshStandardMaterial(o);m.name=name;retur
 const DARK=MAT('GenDark',{vertexColors:true,roughness:.5,metalness:.15,side:THREE.DoubleSide}),TYRE=MAT('GenTyre',{vertexColors:true,roughness:.72}),BRK=MAT('Brakelight',{});
 const K0=[.012,.012,.014],K1=[.03,.031,.034],MET=[.34,.35,.37];
 
-// ---------- yol araçları
-export const ROAD={
-  panter:{ // uzun burun, kısa kuyruk
-    z:[-2.38,2.44],bow:[.10,.17],S:[[-2.38,.42],[-2.1,.24],[-1.6,.20],[1.9,.18],[2.44,.26]],W:[[-2.38,.86],[-2.0,.935],[-1.38,.965],[-.3,.915],[.8,.915],[1.45,.955],[2.1,.92],[2.44,.84]],
-    B:[[-2.38,.90],[-1.9,.985],[-1.3,1.0],[-.2,.93],[.7,.93],[1.6,.90],[2.2,.83],[2.44,.70]],T:[[-2.38,.95],[-2.2,1.045],[-1.75,1.065],[-1.2,1.20],[-.75,1.315],[-.2,1.345],[.1,1.31],[.78,1.0],[1.1,1.0],[1.7,.965],[2.2,.89],[2.44,.73]],X:[[-2.38,.72],[-1.8,.72],[-1.1,.60],[-.4,.575],[.1,.60],[.8,.74],[2.44,.70]],sh:.925,
-    ws:[.08,.74],rs:[-1.62,-.86],sw:[-1.12,.56],bp:-.42,door:[.72,-.50],R:.415,rim:.02,
-    look:`float hy=vLP.y,hx=abs(vLP.x);
-      if(sz>2.02&&nF){gr=AA(max(abs(hy-.63)-.085,hx-.70));float r=length(vec2(hx-.56,hy-.63));hd=AA(r-.058);gr=max(gr,AA(max(abs(hy-.36)-.07,hx-.62)));}
-      if(sz<-2.0&&nB){dk=max(dk,AA(max(abs(hy-.80)-.085,hx-.76)));float s=max(abs(hy-.80)-.058,abs(fract((hx-.30)/.145)-.5)*.145-.052);tl=AA(max(s,max(.31-hx,hx-.72)));dk=max(dk,AA(max(hy-.48,hx-.7)));}
-      if(sv>6.4&&(sz>.86||sz<-1.72||sz>-.80&&sz<.02)){acc=AA(abs(hx-.20)-.105);}
-      if(sz>1.&&sz<1.75&&sv>6.){dk=max(dk,AA(max(abs(sz-1.42)-.2,abs(hx-.0)-.24))*step(.5,fract(sz*16.))*0.);}`,acc:[.012,.012,.014]},
-  pire:{ // kısa, dik kuyruk
-    z:[-1.94,2.02],bow:[.09,.19],S:[[-1.94,.40],[-1.7,.24],[-1.2,.19],[1.5,.17],[2.02,.24]],W:[[-1.94,.80],[-1.6,.87],[-1.27,.895],[-.3,.865],[.7,.865],[1.30,.895],[1.7,.86],[2.02,.77]],
-    B:[[-1.94,.86],[-1.6,1.0],[-.8,.985],[.6,.93],[1.3,.88],[1.75,.79],[2.02,.62]],T:[[-1.94,.95],[-1.88,1.10],[-1.66,1.36],[-1.3,1.445],[-.6,1.475],[.1,1.45],[.42,1.36],[1.06,.995],[1.4,.945],[1.8,.835],[2.02,.66]],X:[[-1.94,.64],[-1.5,.60],[-.6,.60],[.2,.60],[1.05,.70],[2.02,.62]],sh:.945,
-    ws:[.40,1.02],rs:[-1.885,-1.60],sw:[-1.42,.82],bp:-.38,door:[.88,-.44],R:.41,rim:.016,
-    look:`float hy=vLP.y,hx=abs(vLP.x);
-      if(sz>1.55&&nF){gr=AA(max(abs(hy-.33)-.085,hx-.60+abs(hy-.33)*.8));gr=max(gr,AA(max(abs(hy-.585)-.03,hx-.42)));vec2 l=vec2(hx-.60,hy-.655-(hx-.6)*.18);hd=AA(max(abs(l.x)-.145,abs(l.y)-.047));dk=max(dk,AA(max(abs(l.x)-.165,abs(l.y)-.066)));}
-      if(sz<-1.5&&(nB||sv<5.4)){vec2 l=vec2(hx-.655,hy-.90);tl=AA(max(abs(l.x)-.135,abs(l.y)-.07))*(1.-.75*AA(max(abs(l.x)-.09,abs(l.y)-.03)));dk=max(dk,AA(max(hy-.42,hx-.72)));}
-      if(sv>6.05&&sz<.44&&sz>-1.7)dk=max(dk,1.);`,acc:[.9,.9,.9]},
-  yayla:{ // yüksek, kutulu
-    z:[-2.32,2.30],bow:[.10,.15],S:[[-2.32,.56],[-2.05,.42],[-1.5,.36],[1.7,.36],[2.30,.46]],W:[[-2.32,.88],[-2.0,.95],[-1.42,.985],[-.3,.955],[.8,.955],[1.43,.985],[2.0,.94],[2.30,.87]],
-    B:[[-2.32,1.06],[-2.1,1.14],[-1,1.125],[.8,1.09],[1.5,1.08],[2.1,1.02],[2.30,.90]],T:[[-2.32,1.13],[-2.25,1.40],[-2.08,1.68],[-1.7,1.76],[-.6,1.80],[-.02,1.775],[.28,1.68],[.92,1.18],[1.3,1.17],[2.0,1.10],[2.2,1.04],[2.30,.93]],X:[[-2.32,.72],[-1.8,.70],[-.6,.69],[.1,.69],[.95,.78],[2.30,.76]],sh:.955,
-    ws:[.22,.88],rs:[-2.27,-2.02],sw:[-1.88,.70],bp:-.30,bp2:-1.22,door:[.82,-.34,-1.26],R:.43,rim:.03,trim:1,
-    look:`float hy=vLP.y,hx=abs(vLP.x);dk=max(dk,AA(hy-.545));
-      if(sz>1.9&&nF){gr=AA(max(abs(hy-.80)-.115,hx-.50));gr*=1.-.0*hx;vec2 l=vec2(hx-.69,hy-.86);hd=AA(max(abs(l.x)-.14,abs(l.y)-.05));dk=max(dk,AA(max(abs(l.x)-.16,abs(l.y)-.075)));}
-      if(sz<-1.95&&(nB||sv<5.6)){vec2 l=vec2(hx-.80,hy-1.02);tl=AA(max(abs(l.x)-.07,abs(l.y)-.16));dk=max(dk,AA(max(abs(hy-.80)-.018,hx-.62)));}`,acc:[.9,.9,.9]}
-};
-function sectionOf(D){const S=curve(D.S),W=curve(D.W),B=curve(D.B),T=curve(D.T),X=curve(D.X);return z=>{const s=S(z),w=W(z),b=B(z),t=Math.max(T(z),b+.015),x=Math.min(X(z),w*.86),g=smooth(.06,.3,t-b),d=b-s;
-  return[[0,s],[w*.80,s],[w*.955,s+d*.13],[w*.995,s+d*.46],[w*.985,b-d*.17],[w*D.sh,b-.004],[lerp(w*.80,x,g),t-lerp(.018,.075,g)],[lerp(w*.5,x*.68,g),t-lerp(.004,.012,g)],[0,t]];};}
-const CR=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
-function shell(D,q){const sec=sectionOf(D),[z0,z1]=D.z,nz=[120,72,36][q],dv=[.2,.25,.5][q],vs=[];for(let v=0;v<1;v+=.5)vs.push(v);for(let v=1;v<8+1e-6;v+=dv)vs.push(Math.min(8,v));const full=[...vs.slice(),...vs.slice(1,-1).reverse().map(v=>-v)];
-  const R=[],Z=[];for(let k=0;k<=nz;k++){const u=k/nz,e=.5-.5*Math.cos(Math.PI*u),z=lerp(z0,z1,lerp(u,e,.55));Z.push(z);const C=sec(z);R.push(full.map(v=>{const a=Math.abs(v),i=Math.min(7,a|0),t=a-i,g=j=>j<0?[-C[1][0],C[1][1]]:j>8?[-C[7][0],C[7][1]]:C[j];let x=CR(g(i-1)[0],C[i][0],C[i+1][0],g(i+2)[0],t),y=CR(g(i-1)[1],C[i][1],C[i+1][1],g(i+2)[1],t);x=Math.max(0,x);
-      const f=smooth(z1-1,z1,z),r=smooth(z0+.9,z0,z),n=Math.min(1,x/.95)**2.2;return[v<0?-x:x,y,z-D.bow[1]*f*n+D.bow[0]*r*n];}));}
-  // uç yüzler: kavisli tampon, soldan sağa ızgara
-  const G=[loft(R,(k,i)=>[Z[k],Math.abs(full[i])],false)],nx=[14,10,6][q],h=vs.length;for(const e of[0,1]){const P=[],T=[],I=[],r=R[e?nz:0],z=e?z1:z0;for(let k=0;k<h;k++){const [x,y]=r[k];for(let i=0;i<=nx;i++){const u=x*(i/nx*2-1);P.push(u,y,z+(e?-D.bow[1]:D.bow[0])*Math.min(1,Math.abs(u)/.95)**2.2);T.push(z,99);}}
-    for(let k=0;k<h-1;k++)for(let i=0;i<nx;i++){const a=k*(nx+1)+i,b=a+nx+1;e?I.push(a,a+1,b,a+1,b+1,b):I.push(a,b,a+1,a+1,b,b+1);}G.push(geo(P,I,T));}
-  return mergeGeometries(G);}
-function road(key,q,wheels,steer){const D=ROAD[key],G=D.geo,P=[shell(D,q)],Dk=[],sec=sectionOf(D),W=curve(D.W),n=[22,14,8][q];const y0=.375;
-  for(const zw of[G.zf,G.zr])for(const s of[-1,1]){const w=W(zw)*.992+.004;const a=arch(D.R+D.rim*.5,D.rim,s*w,y0,zw,n);D.trim?Dk.push(col(a,K1)):P.push(sid(a,null,2.4));
-    // çamurluk içi
-    const c=new THREE.CylinderGeometry(D.R+.012,D.R+.012,.34,n,1,true,-Math.PI*.58,Math.PI*1.16);c.rotateX(Math.PI/2);c.rotateX(-Math.PI/2);c.rotateZ(Math.PI/2);c.translate(s*(w-.19),y0,zw);Dk.push(col(c,K0));Dk.push(col(box(.02,D.R*.95,D.R*1.8,s*(w-.36),y0+D.R*.5,zw),K0));}
-  const [z0,z1]=D.z,b=sec(-.2)[5][1],cw=D.ws[1],st=sec(-.2)[0][1];
-  Dk.push(col(box(1.14,.34,z1-z0-.9,0,st+.24,(z0+z1)/2),K0));// taban/iç hacim
-  if(q<2){Dk.push(col(box(1.52,.16,.5,0,b-.06,cw-.28,.12),K1));for(const s of[-1,1]){Dk.push(col(box(.48,.62,.14,s*.36,b-.02,-.36,.2),K1),col(box(.48,.14,.5,s*.36,b-.36,-.1),K1),col(box(.26,.18,.1,s*.36,b+.31,-.46,.15),K1));}}
-  // aynalar
-  for(const s of[-1,1]){const mz=D.ws[1]-.24,mx=W(mz);const m=new THREE.SphereGeometry(1,q>1?6:12,q>1?4:8);m.scale(.105,.068,.075);m.translate(s*(mx+.085),b+.085,mz);P.push(sid(m,null,2.4));Dk.push(col(box(.13,.025,.05,s*(mx+.01),b+.035,mz),K0));}
-  if(key==='panter'){const g=box(1.60,.03,.2,0,1.085,-2.22,.16);P.push(sid(g,null,2.4));for(const x of[-.66,.66])P.push(sid(box(.05,.09,.13,x,1.05,-2.2),null,2.4));Dk.push(col(box(1.7,.03,.34,0,.175,2.2),K0));P.push(sid(box(.62,.055,.72,0,1.005,1.38,.045),null,8));Dk.push(col(box(.5,.04,.02,0,1.0,1.745),K0));}
-  if(key==='pire'){P.push(sid(box(1.12,.035,.34,0,1.405,-1.70,-.12),null,2.4));Dk.push(col(box(1.5,.025,.3,0,.165,1.80),K0),col(box(1.0,.14,.1,0,.30,-1.86),K0));}
-  if(key==='yayla'){for(const s of[-1,1]){Dk.push(col(tube([[s*.62,1.71,.0],[s*.625,1.79,-.15],[s*.625,1.80,-1.5],[s*.62,1.70,-1.76]],.018,16,5),K1));}Dk.push(col(box(1.5,.05,.16,0,.43,2.2),MET),col(box(1.4,.05,.12,0,.5,-2.27),MET));P.push(sid(box(1.26,.035,.30,0,1.70,-2.10,-.16),null,2.4));}
-  const ex=key==='panter'?[.52,.62]:key==='pire'?[-.05,.05]:[.6];for(const x of ex)for(const s of key==='pire'?[1]:[-1,1]){const c=new THREE.CylinderGeometry(.043,.043,.14,10,1,true);c.rotateX(Math.PI/2);c.translate(s*x,key==='yayla'?.44:.30,z0+.0);Dk.push(col(c,MET));}
-  return assemble(P,Dk,D,key,wheels,steer,{x:.36,y:b-.02,z:cw-.52});}
-function assemble(P,Dk,D,key,wheels,steer,sp,extra=[]){const root=new THREE.Group(),B=new THREE.Group();B.name='Body';const pm=MAT('Paint 1',{});pm.userData.gen=key;B.add(new THREE.Mesh(mergeGeometries(P.map(g=>{g.deleteAttribute('uv');return g;})),pm));B.add(new THREE.Mesh(mergeGeometries(Dk),DARK));for(const [g,m] of extra){g.deleteAttribute('uv');B.add(new THREE.Mesh(g,m));}root.add(B);
+function assemble(P,Dk,D,wheels,steer,sp,extra=[]){const root=new THREE.Group(),B=new THREE.Group();B.name='Body';const pm=MAT('Paint 1',{});pm.userData.gen=1;B.add(new THREE.Mesh(mergeGeometries(P.map(g=>{g.deleteAttribute('uv');return g;})),pm));B.add(new THREE.Mesh(mergeGeometries(Dk),DARK));for(const [g,m] of extra){g.deleteAttribute('uv');B.add(new THREE.Mesh(g,m));}root.add(B);
   if(steer&&sp){const s=steer.clone(true);s.name='Steering';s.position.set(sp.x,sp.y,sp.z);root.add(s);}
   const G=D.geo;[['WheelFrontL',G.vf??G.xf+.075,G.zf],['WheelFrontR',-(G.vf??G.xf+.075),G.zf],['WheelRearL',G.vr??G.xr+.078,G.zr],['WheelRearR',-(G.vr??G.xr+.078),G.zr]].forEach(([n,x,z])=>{for(const w of wheels.filter(w=>w.name===n||w.name===n+'_Cal')){const c=w.clone(true);c.position.set(x,G.vy??.384,z);root.add(c);}});return root;}
 
@@ -114,14 +63,14 @@ function formula(q,G0){const P=[],Dk=[],n=[28,20,12][q],m=[44,26,14][q];const D=
   P.push(sid(box(.03,.09,.07,0,1.0,-.42),null,5));Dk.push(col(box(.17,.045,.06,0,1.055,-.42),[.7,.55,.02]));
   const st=new THREE.Group();{const g=mergeGeometries([col(box(.21,.10,.03,0,0,0),K1),col(box(.035,.14,.04,.115,0,0),K0),col(box(.035,.14,.04,-.115,0,0),K0),col(box(.09,.045,.006,0,.012,-.018),[.05,.35,.3])]);st.add(new THREE.Mesh(g,DARK));}
   const wh=[['WheelFrontL',.30,1],['WheelFrontR',.30,-1],['WheelRearL',.385,1],['WheelRearR',.385,-1]].map(([nm,w,s])=>{const g=new THREE.Group();g.name=nm;g.add(new THREE.Mesh(f1Wheel(w,.362,q,s),TYRE));return g;});
-  const bl=box(.10,.13,.03,0,.33,-2.29);bl.deleteAttribute('uv');return assemble(P,Dk,D,'formula',wh,q<2?st:null,{x:0,y:.635,z:.40},[[bl,BRK],[hc,HM]]);}
-export function buildBody(key,lod,geo,src){const q=lod==='hi'?0:lod==='mid'?1:2;if(key==='formula')return formula(q,geo);ROAD[key].geo=geo;const s=src.children;return road(key,q,s.filter(c=>/^Wheel/.test(c.name)),s.find(c=>c.name==='Steering'));}
+  const bl=box(.10,.13,.03,0,.33,-2.29);bl.deleteAttribute('uv');return assemble(P,Dk,D,wh,q<2?st:null,{x:0,y:.635,z:.40},[[bl,BRK],[hc,HM]]);}
+export function buildBody(lod,geo){return formula(lod==='hi'?0:lod==='mid'?1:2,geo);}
 
 // ---------- boya gölgelendiricisi: maskeler
 const AA='float AA(float d){return clamp(.5-d/max(fwidth(d),1e-4),0.,1.);}';
 const f3=a=>`vec3(${a.map(v=>(+v).toFixed(4)).join(',')})`,F=v=>v<0?'('+(+v).toFixed(4)+')':(+v).toFixed(4);
-export function paintShader(key,car){const vert='attribute vec2 aS;varying vec2 vS;varying vec3 vLP;varying vec3 vLN;',vmain='vS=aS;vLP=position;vLN=normal;';const frag0='varying vec2 vS;varying vec3 vLP;varying vec3 vLN;uniform float uIn,uBr,uHd;float gM,gHd,gTl,gGl;'+AA;const uni={uIn:car.uIn,uBr:car.uBr,uHd:car.uHd};
-  if(key==='formula')return{key:'pF',vert,vmain,frag:frag0,uni,
+export function paintShader(car){const vert='attribute vec2 aS;varying vec2 vS;varying vec3 vLP;varying vec3 vLN;',vmain='vS=aS;vLP=position;vLN=normal;';const frag0='varying vec2 vS;varying vec3 vLP;varying vec3 vLN;uniform float uIn,uBr,uHd;float gM,gHd,gTl,gGl;'+AA;const uni={uIn:car.uIn,uBr:car.uBr,uHd:car.uHd};
+  return{key:'pF',vert,vmain,frag:frag0,uni,
     color:`float id=vS.y,z=vLP.z,y=vLP.y,ax=abs(vLP.x);gHd=gTl=gGl=0.;vec3 base=diffuseColor.rgb,wh=vec3(.82),cb=vec3(.012,.012,.014);float a=0.,k=0.;
       if(id<1.5){if(y>.57&&max(length(vec2(ax/.225,(z-.14)/.40)),0.)<1.)discard;a=AA(abs(y-.40-z*-.02)-.028)*step(-.4,z)*step(z,1.9);k=AA(y-.30+z*.02)*step(z,1.6);k=max(k,AA(length(vec2(ax/.225,(z-.14)/.40))*.3-.33)*step(.57,y));a=max(a,AA(2.62-z)*.0);}
       else if(id<2.5){k=AA(-.315-z)*step(-.33,z);k=max(k,step(-.312,z));a=AA(abs(y-.62+(z+.6)*-.22)-.03)*step(z,-.5);}
@@ -131,19 +80,4 @@ export function paintShader(key,car){const vert='attribute vec2 aS;varying vec2 
       else if(id<6.5){k=AA(y-.62);}
       else k=1.;
       diffuseColor.rgb=mix(mix(base,wh,a),cb,k);gM=max(k,a);if(!gl_FrontFacing)diffuseColor.rgb*=.3;`,
-    rough:'roughnessFactor=mix(roughnessFactor,.42,gM);',emissive:'metalnessFactor*=1.-gM;'};
-  const D=ROAD[key],G=D.geo,[r0,r1]=D.rs,[w0,w1]=D.ws,[s0,s1]=D.sw;
-  return{key:'pR'+key,vert,vmain,frag:frag0,uni,color:`float sz=vS.x,sv=vS.y;bool cp=sv>9.;if(cp){sv=3.;}
-     float ax=abs(vLP.x);if(ax>.5&&sv<7.9){for(int i=0;i<2;i++){vec2 q=vec2(vLP.z-(i==0?${F(G.zf)}:${F(G.zr)}),vLP.y-.375);if(length(q)<${F(D.R)}&&sv!=2.4)discard;}}
-     float gl=0.,dk=0.,gr=0.,hd=0.,tl=0.,acc=0.,ln=0.;bool nF=vLN.z>.35||cp&&sz>0.,nB=vLN.z<-.35||cp&&sz<0.;
-     if(sv!=2.4&&sv<8.5){
-     float sd=max(max(5.14-sv,sv-5.90),max(sz-${F(s1)},${F(s0)}-sz));gl=AA(sd);dk=AA(sd-.06)*step(5.,sv);
-     gl*=1.-AA(abs(sz-${F(D.bp)})-.035)${D.bp2?`*(1.-AA(abs(sz-${F(D.bp2)})-.035))`:''};
-     gl=max(gl,AA(max(max(sz-${F(w1)},${F(w0)}-sz)*3.,6.22-sv)));gl=max(gl,AA(max(max(sz-${F(r1)},${F(r0)}-sz)*3.,6.3-sv)));dk=max(dk,AA(abs(sz-${F(w1+.03)})-.035)*step(6.1,sv));
-     float vv=step(1.7,sv)*step(sv,5.0);${D.door.map(z=>`ln=max(ln,AA(abs(sz-${F(z)}-(vLP.y-.6)*.04)-.0035)*vv);`).join('')}ln=max(ln,AA(abs(vLP.y-(${F(curve(D.S)(0)+.09)}))-.003)*step(${F(D.door[D.door.length-1])},sz)*step(sz,${F(D.door[0])})*step(ax,1.2)*step(.6,ax));
-     ln=max(ln,AA(abs(sv-5.45)*.2-.0025)*step(${F(w1+.06)},sz)*step(sz,${F(D.z[1]-.22)}));ln=max(ln,AA(abs(sz-${F(D.z[1]-.22)})-.003)*step(5.45,sv));
-     vec2 dh=vec2(sz-${F(D.door[1]+.17)},vLP.y-${F(curve(D.B)(-.2)-.13)});float hn=max(abs(dh.x)-.085,abs(dh.y)-.013);ln=max(ln,(AA(hn-.006)-AA(hn))*step(.7,ax));
-     ${D.look}}
-     float ms=step(.5,fract(vLP.y*28.));vec3 bc=mix(diffuseColor.rgb,${f3(D.acc)},acc);bc=mix(bc,vec3(.012),max(dk,ln*.85));bc=mix(bc,vec3(.006+.02*ms),gr);bc=mix(bc,vec3(.012,.015,.018),gl);bc=mix(bc,vec3(.35),hd);bc=mix(bc,vec3(.16,.004,.004),tl);
-     if(uIn>.5&&gl>.5)discard;gGl=gl;gHd=hd;gTl=tl;gM=max(max(max(dk,gr),max(gl,hd)),max(tl,acc));diffuseColor.rgb=bc;if(!gl_FrontFacing)diffuseColor.rgb*=.12;float gDk=max(dk,gr);gHd*=.4+.6*step(.45,fract(ax*24.));`,
-    rough:'roughnessFactor=mix(mix(roughnessFactor,.5,gDk),.03,max(gGl,max(gHd,gTl)));',emissive:'metalnessFactor*=1.-gM;totalEmissiveRadiance+=vec3(.72,.86,1.)*gHd*uHd*.8+vec3(1.,.035,.02)*gTl*uBr;'};}
+    rough:'roughnessFactor=mix(roughnessFactor,.42,gM);',emissive:'metalnessFactor*=1.-gM;'};}

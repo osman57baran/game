@@ -49,3 +49,4 @@ h1{font-weight:800;font-size:clamp(34px,10vmin,64px);line-height:.92;margin:0;fo
 .bigmap{width:min(100%,50vh,70vw);aspect-ratio:1;justify-self:center;border-radius:6px;cursor:pointer;touch-action:manipulation}#map{pointer-events:auto;cursor:pointer}
 @media(max-height:340px){#maps{bottom:calc(4% + 96px)}#maps{grid-template-columns:repeat(4,80px)}#maps button{height:38px}#maps span{padding:6px 6px 2px}}
 @media(max-width:720px){#maps{grid-template-columns:repeat(4,68px)}#maps span{font-size:13px}}
+#cd.ters{color:#ff4a36;font-size:clamp(28px,9vh,64px)}

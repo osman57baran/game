@@ -106,7 +106,8 @@ export class Post{
       float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       vec2 lu(vec2 u){return min(u*lk+lj,lm);} // ekran uv -> düşük çözünürlüklü hedef uv
       vec3 wpos(vec2 uv,float z){vec4 p=iVP*vec4(uv*2.-1.,z*2.-1.,1.);return p.xyz/p.w;}
-      vec3 aces(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;vec3 a=x*(x+.0245786)-.000090537,q=x*(.983729*x+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/q),0.,1.);}
+      // yumuşak film eğrisi: orta tonlar doğrusal, gölge ezilmez, parlaklar beyaza doğru solar
+      vec3 film(vec3 x){vec3 t=pow(x/.22,vec3(1.28))*.22,l=x,h=1.-.46*exp(-(x-.54)/.46);vec3 a=1.-smoothstep(0.,.22,x),b=step(.54,x);return a*t+(1.-a)*mix(l,h,b);}
       void main(){vec2 uv=v;
         #ifdef RAIN
         if(drops>.01){vec2 g=uv*vec2(16.,9.);vec2 i=floor(g),f=fract(g)-.5;float n=h(i+floor(time*.35+h(i)*7.)),r=.05+.1*h(i*1.7);vec2 o=(vec2(h(i+3.1),h(i+7.7))-.5)*.6;vec2 e=f-o;float m=smoothstep(r,r*.3,length(e))*step(.86,n)*drops;uv+=e*m*.06;}
@@ -129,7 +130,7 @@ export class Post{
         c+=texture2D(b,uv).rgb*bl;
         if(sunS.z>0.){vec2 a=vec2(px.y/px.x,1.);vec2 sp=(uv-sunS.xy)*a;float o=vO;if(o>0.){float l=length(sp);c+=sunC*o*(.012/(l*l*9.+.05));vec2 g=(uv-.5)*a;vec2 sx=(sunS.xy-.5)*a;for(int i=0;i<4;i++){float k=-.35-.42*float(i);float r=.03+.022*float(i);float e=length(g-sx*k);c+=sunC*o*vec3(.7,.9+.1*float(i),1.-.2*float(i))*smoothstep(r,r*.8,e)*.0045;}}}
         c*=exp_*tint;vec2 q=v-.5;c*=mix(1.,1.-dot(q,q)*1.15,vig);
-        c=aces(c*1.35);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.14);c+=vec3(.5,.02,.0)*hit*dot(q,q)*1.6;
+        {float pk=max(c.r,max(c.g,c.b));c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),smoothstep(1.2,9.,pk)*.5);}c=film(c*1.12);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.22);c+=vec3(.5,.02,.0)*hit*dot(q,q)*1.6;
         c+=(h(gl_FragCoord.xy+fract(time)*97.)-.5)*.014;gl_FragColor=vec4(c,1.);}`);
     // güneş örtülmesi köşe başına bir kez hesaplanır
     this.fin.vertexShader=`varying vec2 v;varying float vO;uniform highp sampler2D d;uniform vec3 sunS;uniform vec2 lk,lj,lm;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);vO=0.;if(sunS.z>0.){for(int i=0;i<4;i++){vec2 k=vec2(float(i&1)-.5,float(i>>1)-.5)*.012;vO+=step(.99999,textureLod(d,min(clamp(sunS.xy+k,0.,1.)*lk+lj,lm),0.).r)*.25;}vO*=smoothstep(1.25,.6,max(abs(sunS.x*2.-1.),abs(sunS.y*2.-1.)));}}`;

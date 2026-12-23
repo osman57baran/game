@@ -1,0 +1,3 @@
+// car_*.glb içinden yalnız tekerlekleri bırakır (gövdeler assets/cars altından gelir)
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,dedup} from '@gltf-transform/functions';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);for(const l of['hi','mid','low']){const f=`assets/car_${l}.glb`,d=await io.read(f);for(const n of d.getRoot().listNodes())if(!/^Wheel/.test(n.getName()))n.dispose();await d.transform(prune({keepAttributes:true}),dedup());await io.write(`assets/wheel_${l}.glb`,d);console.log(l,d.getRoot().listNodes().map(n=>n.getName()).join(' '),d.getRoot().listTextures().map(t=>t.getSize().join('x')).join(' '));}

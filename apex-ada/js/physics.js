@@ -4,12 +4,12 @@ import {clamp,lerp,smooth,sign} from './util.js';
 import {SH} from './world.js';
 const G=9.81,H=1/240;
 export const SPECS={
-  apex:{name:'Apex GT',desc:'Dengeli · arkadan itiş',mass:1430,power:1,peakNm:610,red:8200,gears:[3.1,2.12,1.6,1.27,1.04,.86],final:3.55,front:0,cda:.66,cla:1.5,mu:1.16,rearMu:1.05,brake:1,brakeBias:.62},
-  storm:{name:'Apex Storm',desc:'Dört çeker · en iyi tutuş',mass:1560,power:1.08,peakNm:690,red:7800,gears:[3.0,2.1,1.58,1.24,1.0,.82],final:3.45,front:.38,cda:.69,cla:2.2,mu:1.22,rearMu:1.03,brake:1.05,brakeBias:.6},
-  kaze:{name:'Apex Kaze',desc:'Drift ayarı · 700 bg',mass:1340,power:1.15,peakNm:720,red:8400,gears:[2.9,2.05,1.58,1.28,1.06,.9],final:3.8,front:0,cda:.7,cla:1.0,mu:1.13,rearMu:.97,brake:.95,brakeBias:.66,drift:true},
-  panter:{name:'Apex Panter',desc:'V8 kas arabası · uzun burun',body:'panter',mass:1720,power:1.12,peakNm:760,red:6900,gears:[2.75,1.9,1.42,1.12,.9,.74],final:3.35,front:0,cda:.78,cla:.7,mu:1.10,rearMu:1.05,brake:1,brakeBias:.62,geo:{xf:.83,xr:.84,zf:1.45,zr:-1.38}},
-  pire:{name:'Apex Pire',desc:'Hafif hatchback · çevik',body:'pire',mass:1190,power:.92,peakNm:430,red:7600,gears:[3.3,2.2,1.62,1.26,1.02,.84],final:3.75,front:.5,cda:.70,cla:.8,mu:1.15,rearMu:1.04,brake:1,brakeBias:.62,geo:{xf:.79,xr:.79,zf:1.30,zr:-1.27}},
-  yayla:{name:'Apex Yayla',desc:'Dört çeker SUV · arazide güçlü',body:'yayla',mass:2050,power:1.05,peakNm:820,red:6600,gears:[3.1,2.0,1.45,1.12,.88,.72],final:3.4,front:.45,cda:.95,cla:.4,mu:1.07,rearMu:1.04,brake:1.15,brakeBias:.6,off:1.3,geo:{xf:.85,xr:.85,zf:1.43,zr:-1.42}},
+  apex:{name:'Apex GT',desc:'Dengeli · ortadan motorlu',body:'c1',geo:{xf:.9,xr:.9,zf:1.511,zr:-1.340},mass:1430,power:1,peakNm:610,red:8200,gears:[3.1,2.12,1.6,1.27,1.04,.86],final:3.55,front:0,cda:.66,cla:1.5,mu:1.16,rearMu:1.05,brake:1,brakeBias:.62},
+  storm:{name:'Apex Storm',desc:'Dört çeker · en iyi tutuş',body:'c6',geo:{xf:.9,xr:.9,zf:1.603,zr:-1.421},mass:1560,power:1.08,peakNm:690,red:7800,gears:[3.0,2.1,1.58,1.24,1.0,.82],final:3.45,front:.38,cda:.69,cla:2.2,mu:1.22,rearMu:1.03,brake:1.05,brakeBias:.6},
+  kaze:{name:'Apex Kaze',desc:'Drift ayarı · 700 bg',body:'c7',geo:{xf:.9,xr:.9,zf:1.488,zr:-1.320},mass:1340,power:1.15,peakNm:720,red:8400,gears:[2.9,2.05,1.58,1.28,1.06,.9],final:3.8,front:0,cda:.7,cla:1.0,mu:1.13,rearMu:.97,brake:.95,brakeBias:.66,drift:true},
+  panter:{name:'Apex Panter',desc:'V8 kas arabası · uzun burun',body:'c4',mass:1720,power:1.12,peakNm:760,red:6900,gears:[2.75,1.9,1.42,1.12,.9,.74],final:3.35,front:0,cda:.78,cla:.7,mu:1.10,rearMu:1.05,brake:1,brakeBias:.62,geo:{xf:.9,xr:.9,zf:1.465,zr:-1.300}},
+  pire:{name:'Apex Pire',desc:'Hafif coupé · çevik',body:'c2',mass:1190,power:.92,peakNm:430,red:7600,gears:[3.3,2.2,1.62,1.26,1.02,.84],final:3.75,front:.5,cda:.70,cla:.8,mu:1.15,rearMu:1.04,brake:1,brakeBias:.62,geo:{xf:.9,xr:.9,zf:1.351,zr:-1.198}},
+  yayla:{name:'Apex Yayla',desc:'Dört çeker ralli · arazide güçlü',body:'c8',mass:1680,power:1.02,peakNm:700,red:6600,gears:[3.1,2.0,1.45,1.12,.88,.72],final:3.4,front:.45,cda:.80,cla:.8,mu:1.07,rearMu:1.04,brake:1.15,brakeBias:.6,off:1.3,geo:{xf:.9,xr:.9,zf:1.511,zr:-1.340}},
   formula:{name:'Apex Formula',desc:'F1 tarzı · 1000 bg, dev yere basma',body:'formula',f1:true,mass:800,power:1.12,peakNm:640,red:12500,gears:[3.2,2.52,2.06,1.74,1.48,1.28,1.12,.98],final:5,front:0,cda:1.12,cla:4.1,mu:1.52,rearMu:1.09,brake:1.75,brakeBias:.57,sh:.035,geo:{xf:.80,xr:.77,zf:1.86,zr:-1.70,k:165000,c:6400},box:[.98,2.75,-2.35]},
 };
 const SURF=[{mu:1,rr:.012,b:0},{mu:.72,rr:.05,b:.012},{mu:.58,rr:.075,b:.02},{mu:.5,rr:.14,b:.018},{mu:.7,rr:.05,b:.03}];

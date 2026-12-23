@@ -1,0 +1,13 @@
+// Pistte karşıdan araç gelmemesi: node tools/test-ters.mjs [harita...]
+import {createRequire} from 'module';import {spawn} from 'child_process';const {chromium}=createRequire('/')('playwright');
+const maps=process.argv.slice(2).length?process.argv.slice(2):['spa','monza','silverstone'];let bad=0;const ok=(n,c,x='')=>{console.log(`  ${c?'✓':'✗'} ${n} ${x}`);if(!c)bad++;};
+const port=9500+Math.floor(Math.random()*300),sv=spawn('node',['tools/serve.mjs','.',String(port)]);await new Promise(r=>sv.stdout.once('data',r));
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});
+await Promise.all(maps.map(async m=>{const p=await b.newPage({viewport:{width:200,height:100}});p.setDefaultTimeout(110000);const er=[];p.on('pageerror',e=>er.push(e.message));
+  await p.goto(`http://localhost:${port}/index.html?touch&q=low&tod=d&car=formula&map=${m}`);await p.waitForFunction('window.ready',{polling:500});
+  const r=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const W=G.W,o={},yon=c=>{const n=W.near(c.p[0],c.p[2],{},0);return n.road?c.R[2]*n.tx+c.R[8]*n.tz:1;},don=c=>{const n=W.near(c.p[0],c.p[2],{},0);G.place(c,0,n.i,0,-1);};
+    G.start('free',{});o.min=0;o.adet=0;for(let i=0;i<60*25;i++){G.player.inp.thr=1;G.step(1/60);for(const c of G.cars)if(c.traffic&&W.near(c.p[0],c.p[2],{}).ri===0){o.adet++;const n=W.near(c.p[0],c.p[2],{},0),h=c.v[0]*n.tx+c.v[2]*n.tz;c._t=h<-1.5?(c._t||0)+1/60:0;if(c._t>o.min){o.min=c._t;o.h=h;o.yon=yon(c);o.an=i/60;}}}
+    G.start('race',{track:0,diff:'mid'});for(let i=0;i<60*12;i++){G.player.inp.thr=.4;G.step(1/60);}const a=G.cars.find(c=>c.ai);don(a);o.rakip0=yon(a);for(let i=0;i<60*7;i++)G.step(1/60);o.rakip=yon(a);const q=W.near(a.p[0],a.p[2],{},0);o.d=q.road?q.d:999;o.hiz=Math.hypot(a.v[0],a.v[2])*3.6;
+    const v=G.player;don(v);o.oyuncu0=yon(v);v.inp.thr=0;for(let i=0;i<60*1.2;i++)G.step(1/60);const cd=document.getElementById('cd');o.yazi=cd.textContent+'|'+cd.className;for(let i=0;i<60*3;i++)G.step(1/60);o.oyuncu=yon(v);o.yazi2=cd.textContent;return o;});
+  ok(m+' serbest trafik karşıdan gelmiyor',r.adet>0&&r.min<1.5,`en uzun ters ${r.min.toFixed(2)} sn ${r.min?[r.h.toFixed(1),r.yon.toFixed(2),r.an.toFixed(1)]:''}`);ok(m+' ters rakip düzeldi',r.rakip0<-.8&&r.rakip>.5&&Math.abs(r.d)<18&&r.hiz>25,[r.rakip0,r.rakip,r.d,r.hiz].map(x=>x.toFixed(2)));ok(m+' ters oyuncu uyarı + düzeltme',r.oyuncu0<-.8&&r.yazi.startsWith('Ters yön')&&r.oyuncu>.5&&!r.yazi2,JSON.stringify([r.yazi,r.oyuncu.toFixed(2),r.yazi2]));ok(m+' hata yok',!er.length,er.join());}));
+await b.close();sv.kill();console.log(bad?bad+' HATA':'TÜMÜ GEÇTİ');process.exit(bad?1:0);

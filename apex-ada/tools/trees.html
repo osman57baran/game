@@ -10,7 +10,15 @@ window.run=async()=>{
  await wait(1500);
  let atl=document.createElement('canvas');atl.width=atl.height=1024;const g=atl.getContext('2d');
  const seen={};
- built.forEach((t,k)=>{const c=SPEC[k][4];if(!seen[c]){seen[c]=1;const m=t.leavesMesh.material.map.image;g.drawImage(m,CELL[c][0]*512,CELL[c][1]*512,512,512);}});
+ built.forEach((t,k)=>{const c=SPEC[k][4];if(!seen[c]){seen[c]=1;const m=t.leavesMesh.material.map.image;
+  // tek dal yerine küçük dallardan sık bir küme: yapraklar gerçek boyuna iner, arkadakiler koyu kalır
+  const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');let sd=7+c*31;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const tw=document.createElement('canvas');tw.width=tw.height=256;const w=tw.getContext('2d');const N=c===1?26:30,sc=c===1?.42:.40;
+  for(let i=0;i<N;i++){const f=i/(N-1),h=.03+.60*((i*.618)%1),side=(i&1?1:-1)*(.12+.88*rn()),wd=c===1?1-h*.95:Math.sin(Math.min(1,(h+.16)/.72)*Math.PI)*.95+.08,an=side*(c===1?1.15:1.0)*(1-h*.45),z=512*sc*(.8+.4*rn());
+   w.globalCompositeOperation='source-over';w.clearRect(0,0,256,256);w.drawImage(m,0,0,256,256);w.globalCompositeOperation='source-atop';w.fillStyle=`rgba(${c===3?'60,30,0':'4,12,4'},${(.62*(1-f)).toFixed(2)})`;w.fillRect(0,0,256,256);
+   x.save();x.translate(256+side*wd*105,512-h*512);x.rotate(an);x.drawImage(tw,-z/2,-z,z,z);x.restore();}
+  t.userData.cl=cv;seen[c]=cv;g.drawImage(cv,CELL[c][0]*512,CELL[c][1]*512,512,512);}
+  const T=new THREE.CanvasTexture(seen[c]);T.colorSpace=t.leavesMesh.material.map.colorSpace;t.leavesMesh.material.map=T;});
  const setups=[];
  built.forEach((t,k)=>{const [p,ht,keep,sc,cell]=SPEC[k];const bb=new THREE.Box3().setFromObject(t),s=ht/(bb.max.y-Math.max(0,bb.min.y));
   const lp=t.leavesMesh.geometry.attributes.position,lu=t.leavesMesh.geometry.attributes.uv,nq=lp.count/4;
