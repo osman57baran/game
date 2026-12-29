@@ -35,17 +35,30 @@ func kos(oy: Node, k: String) -> void:
 		o.P = Vector3(-120, 0, 0)
 		o.yaw = 0.0
 		o.pit = 0.0
-		for q in [["guard", -121.8, 7.5], ["drone", -117.6, 8.5], ["heavy", -123.5, 12]]:
+		o.silah_ver("tufek")
+		o.H.dut = 0
+		for q in [["asker", -121.4, 7.0], ["asker", -118.6, 9.5], ["agir", -123.8, 13], ["kasap", -117.0, 12]]:
 			var e: Node = o.dogur(q[0], Vector3(q[1], 0, q[2]), true, true)
-			e.bek = 0.4
-		await bek(8)
+			e.bek = 0.5
+		await bek(14)
+		await cek("g4b")
 		o.atesli = true
-		await bek(7)
+		await bek(5)
 		await cek("g5")
+		for i in 4:
+			await bek(3)
+			await cek("g5" + "bcde"[i])
+		o.atesli = false
+		o.oldur(o.dusmanlar[0], o.dusmanlar[0].orta(), Vector3(0.2, 0, 1).normalized(), false, 5.0)
+		o.yavas = 0.0
+		await bek(8)
+		await cek("g5x")
+		await bek(20)
+		await cek("g5y")
 	elif k == "c":
 		o.basla()
-		o.K.g = 4
-		o.adim = 1
+		o.K.g = 6
+		o.adim = 0
 		o.P = Vector3(120, 0, -98)
 		o.yaw = PI
 		o.pit = 0.05
@@ -67,6 +80,72 @@ func kos(oy: Node, k: String) -> void:
 		await cek("g8")
 		o.H.harita()
 		await cek("g9")
+	elif k == "e":
+		o.basla()
+		o.H.bol[2] = 0
+		o.K.g = 9
+		o.H.gor = ["", "", ""]
+		var arb: Array = o.W.K.props.araba
+		var sec: Array = arb[0]
+		for q in arb:
+			if Vector2(q[0] + 60, q[2] - 40).length() < Vector2(sec[0] + 60, sec[2] - 40).length():
+				sec = q
+		o.P = o.yakin(Vector3(sec[0], 0, sec[2]), 3.5, 5.0)
+		o.yaw = atan2(sec[0] - o.P.x, sec[2] - o.P.z) + 0.25
+		o.pit = -0.18
+		await bek(24)
+		o.H.ciz.visible = false
+		await cek("e1")
+		o.P = o.yakin(Vector3(-120, 0, 40), 0.5, 3.0)
+		o.yaw = 2.6
+		o.pit = -0.42
+		await bek(24)
+		await cek("e2")
+		o.pit = 0.35
+		o.yaw = 1.9
+		await bek(6)
+		await cek("e3")
+		var si: Array = o.W.K.siper[8]
+		o.P = Vector3(si[0], 0, si[1]) + Vector3(0.9, 0, 1.4)
+		o.dogur("asker", o.P + Vector3(6, 0, -14), true, true)
+		o.yaw = PI - 0.3
+		o.pit = -0.05
+		await bek(24)
+		await cek("e4")
+	elif k == "d":
+		o.basla()
+		o.H.bol[2] = 0
+		o.K.g = 9
+		o.H.gor = ["", "", ""]
+		o.P = Vector3(-120, 0, 20)
+		o.yaw = 0.0
+		var i := 0
+		for q in ["yavuz", "agir", "nisanci", "kasap"]:
+			for e in o.dusmanlar.duplicate():
+				o.sil(e)
+			o.olmez = 9.0
+			var e: Node = o.dogur(q, Vector3(-121.1, 0, 22.8 if q != "kasap" else 24.0), true, true)
+			e.bek = 0.3
+			e.kt = 9.0
+			e.gp = e.position
+			o.pit = -0.02
+			o.H.dut = 0
+			await bek(12)
+			i += 1
+			o.H.ciz.visible = false
+			o.H.mini.visible = false
+			await cek("d%d" % i)
+			o.H.ciz.visible = true
+		for e in o.dusmanlar.duplicate():
+			o.sil(e)
+		o.W.bosalt = 0.0
+		o.P = Vector3(-35, 0, -40)
+		o.yaw = 0.4
+		await bek(20)
+		await cek("d5")
+		o.H.konus(Veri.GOREV[2].adim[2].soz, func() -> void: pass)
+		await bek(20)
+		await cek("d6")
 	elif k == "dokun":
 		o.basla()
 		await bek(5)
@@ -84,11 +163,11 @@ func kos(oy: Node, k: String) -> void:
 		print("bakış farkı: ", snappedf(o.yaw - y0, 0.01))
 		dok(2, o.H.btn["ates"][0], true)
 		await bek(12)
-		print("ateş ısısı: ", snappedf(o.isi, 0.1), " basılı: ", o.atesli)
+		print("mermi: ", o.mermi_[o.sil_], " basılı: ", o.atesli)
 		dok(2, o.H.btn["ates"][0], false)
 		await bek(2)
 		print("bırakınca: ", o.atesli)
-		for q in ["zipla", "atil", "yanki", "motor"]:
+		for q in ["zipla", "atil", "yanki", "doldur", "silah", "motor"]:
 			dok(3, o.H.btn[q][0], true)
 			await bek(2)
 			dok(3, o.H.btn[q][0], false)
@@ -122,7 +201,7 @@ func oyna() -> void:
 	o.basla()
 	var son := -1
 	var n := 0
-	while o.K.g < 5 and n < 6000:
+	while o.K.g < 7 and n < 6000:
 		n += 1
 		o.hp = 9999.0
 		o.olmez = 1.0
@@ -150,14 +229,14 @@ func oyna() -> void:
 			o.G.s += 0.3
 		if a.t in ["konus", "topla", "hack", "git", "karar", "yaris"] and o.hed != null and o.uz(o.hed.x, o.hed.z) > 2.5:
 			await git(o.hed)
-		if a.t in ["vur", "patron"] and o.dusmanlar:
+		if a.t in ["savas", "patron"] and o.dusmanlar:
 			var e: Node = o.dusmanlar[0]
 			for x in o.dusmanlar:
 				if x.tur == "pylon":
 					e = x
 			if a.t == "patron" and not o.G.b.kalkan and is_instance_valid(o.G.b):
 				e = o.G.b
-			o.hasar(e, 60, e.position)
+			o.hasar(e, 60, e.orta(), Vector3(0, 0, 1))
 	print("SON görev=", o.K.g, " kredi=", o.K.kredi, " karar=", o.K.son, " kare=", n)
 
 func dok(i: int, p: Vector2, b: bool) -> void:

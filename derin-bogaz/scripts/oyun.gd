@@ -17,8 +17,29 @@ var dy := 0.0
 var yaw := 1.3
 var pit := -0.08
 var hp := 100.0
-var isi := 0.0
-var kizgin := false
+var sil_ := "tabanca"
+var mermi_ := {}
+var dolt := 0.0
+var tepk := Vector2.ZERO
+var acilma := 0.0
+var yavas := 0.0
+var yavk := 1.0
+var jeton := 0
+var seri := 0
+var serit := 0.0
+var kn := EV
+var sayi: Array = []
+var yonv: Array = []
+var olu: Array = []
+var lazm := StandardMaterial3D.new()
+var parl: Array = []
+var dum: Array = []
+var dumm: MultiMesh
+var dumi := 0
+var delm: MultiMesh
+var deli := 0
+var holo := {}
+var fovz := 0.0
 var atilb := 0.0
 var atils := 0.0
 var atily := Vector3.ZERO
@@ -78,7 +99,7 @@ var fpsn := 0
 var lk := Vector3.ZERO
 var test := ""
 func yeni() -> Dictionary:
-	return {"g": 0, "kredi": 0, "par": {}, "ani": [], "son": "", "kalite": 1, "hassas": 1, "ses": true}
+	return {"g": 0, "kredi": 0, "par": {}, "ani": [], "son": "", "sil": ["tabanca"], "sec": "tabanca", "cevat": "", "s": 2, "kalite": 1, "hassas": 1, "ses": true}
 func kaydet() -> void:
 	var f := FileAccess.open(YOL, FileAccess.WRITE)
 	if f:
@@ -98,7 +119,11 @@ func _ready() -> void:
 	if FileAccess.file_exists(YOL):
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(YOL))
 		if j is Dictionary:
-			K.merge(j, true)
+			if j.get("s", 0) == 2:
+				K.merge(j, true)
+			else: # eski hikâyenin kaydı: yalnız ayarlar kalır
+				for a in ["kalite", "hassas", "ses"]:
+					K[a] = j.get(a, K[a])
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--test="):
 			test = a.substr(7)
@@ -129,19 +154,24 @@ func _ready() -> void:
 	kam.far = 900
 	kam.near = 0.08
 	ses_uygula()
-	var km := W.govde()
+	lazm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lazm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lazm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lazm.albedo_color = Color(1.5, 0.06, 0.12)
 	add_child(mira)
-	mira.kur("mira", W.K.bones, km)
-	mira.silah_tak(W.govde())
-	mira.atki_tak(W.govde(Color(0.9, 0.9, 0.9)))
+	mira.kur("mira")
 	add_child(cevat)
-	cevat.kur("cevat", W.K.bones, W.govde())
+	cevat.kur("cevat")
 	cevat.position = Vector3(-36.6, 0, 13)
 	cevat.rotation.y = PI / 2
 	add_child(defne)
-	defne.kur("defne", W.K.bones, W.govde())
+	defne.kur("defne")
 	defne.position = Vector3(-38, 0, 34)
 	defne.rotation.y = PI / 2
+	sil_ = K.sec
+	for q in Veri.SILAH:
+		mermi_[q] = sarj(q)
+	mira.silah_tak(sil_)
 	motor = W.parca("bike", W.govde(), self)
 	for q in [[cb, 0.42, 0.95], [mb, 0.85, 1.0]]:
 		var c := CollisionShape3D.new()
@@ -230,16 +260,50 @@ func _ready() -> void:
 		dar.append({"o": o, "r": 0.0, "k": false})
 	var um := StandardMaterial3D.new()
 	um.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	um.albedo_color = Color(5, 1.1, 0.5)
-	var sm := SphereMesh.new()
-	sm.radius = 0.17
-	sm.height = 0.34
-	sm.radial_segments = 8
-	sm.rings = 4
+	um.albedo_color = Color(3.6, 0.9, 0.3)
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.045, 0.045, 1.5)
 	merm = W.coklu(sm, 90, um).multimesh
 	for i in 90:
-		mer.append([0.0, Vector3.ZERO, Vector3.ZERO, 0.0])
+		mer.append([0.0, Vector3.ZERO, Vector3.ZERO, 0.0, Vector3.ZERO, false])
 		merm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -50, 0)))
+	# namlu parlaması, duman ve mermi izleri
+	var ps := ShaderMaterial.new()
+	ps.shader = load("res://shaders/parlama.gdshader")
+	var qm := ArrayMesh.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e in [[Vector3(1, 0, 0), Vector3(0, 1, 0), 0.0], [Vector3(1, 0, 0), Vector3(0, 0, 1), 1.0], [Vector3(0, 1, 0), Vector3(0, 0, 1), 1.0]]:
+		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(u)
+			st.set_uv2(Vector2(e[2], 0))
+			st.add_vertex(e[0] * (u.x - 0.5) * (0.5 if e[2] < 0.5 else 0.26) + e[1] * ((u.y - 0.5) * 0.5 if e[2] < 0.5 else u.y * 0.75))
+	st.commit(qm)
+	for i in 8:
+		var o := MeshInstance3D.new()
+		o.mesh = qm
+		o.material_override = ps
+		o.visible = false
+		o.layers = 2
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(o)
+		parl.append([o, 0.0])
+	var qd := QuadMesh.new()
+	var dmt := ShaderMaterial.new()
+	dmt.shader = load("res://shaders/duman.gdshader")
+	var dmi := W.coklu(qd, 70, dmt, true, 2)
+	dmi.custom_aabb = AABB(Vector3.ONE * -300, Vector3.ONE * 600)
+	dumm = dmi.multimesh
+	for i in 70:
+		dum.append([0.0, 1.0, Vector3.ZERO, Vector3.ZERO, 0.3, 1.0, Color.WHITE])
+		dumm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -50, 0)))
+	var dlt := ShaderMaterial.new()
+	dlt.shader = load("res://shaders/delik.gdshader")
+	var dli := W.coklu(qd, 80, dlt, true, 2)
+	dli.custom_aabb = AABB(Vector3.ONE * -300, Vector3.ONE * 600)
+	delm = dli.multimesh
+	for i in 80:
+		delm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -50, 0)))
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.vertex_color_use_as_albedo = true
@@ -260,11 +324,11 @@ func _ready() -> void:
 	for i in 240:
 		pt.append([0.0, Vector3.ZERO, Vector3.ZERO, 0.1, 1.0, 9.0])
 		ptm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -50, 0)))
-	for i in 7:
+	for i in 14:
 		var o := MeshInstance3D.new()
 		var c := CylinderMesh.new()
-		c.top_radius = 0.022
-		c.bottom_radius = 0.022
+		c.top_radius = 0.016
+		c.bottom_radius = 0.016
 		c.height = 1
 		c.radial_segments = 5
 		o.mesh = c
@@ -277,7 +341,7 @@ func _ready() -> void:
 		o.visible = false
 		o.top_level = true
 		add_child(o)
-		iz.append([o, 0.0, m])
+		iz.append([o, 0.0, m, 9.0])
 	add_child(H)
 	H.kur(self)
 	W.kalite(int(K.kalite))
@@ -310,7 +374,6 @@ func basla() -> void:
 		basladi = true
 		hp = enhp()
 		P = EV
-		H.duyur(Veri.GOREV[int(K.g)].ad if K.g < Veri.GOREV.size() else "Kent seni hatırlıyor")
 		adim = 0
 		baslat()
 func sifirla() -> void:
@@ -321,6 +384,7 @@ func sifirla() -> void:
 	kaydet()
 	basladi = false
 	suruyor = false
+	silah_sec("tabanca")
 	for e in dusmanlar.duplicate():
 		sil(e)
 	mp = Vector3(-30, 0, 20)
@@ -330,8 +394,16 @@ func bas(k: String) -> void:
 	match k:
 		"ates":
 			atesli = true
+			if suruyor and absf(mh) < 1.0:
+				bin()
 		"nisan":
 			nisan = not nisan
+		"silah":
+			var l: Array = K.sil
+			silah_sec(l[(l.find(sil_) + 1) % l.size()])
+			S.cal("doldur", -6, 1.4)
+		"doldur":
+			doldur()
 		"zipla":
 			if P.y < 0.02 and not suruyor:
 				dy = 7.4
@@ -345,6 +417,7 @@ func bas(k: String) -> void:
 				atily = (c.normalized() if c.length() > 0.1 else Vector3(sin(yuz), 0, cos(yuz))) * 26
 				S.cal("atil")
 				titre(20)
+				fovz = 7.0
 		"yanki":
 			if yankib <= 0:
 				yanki()
@@ -361,8 +434,27 @@ func bas(k: String) -> void:
 func kaldir(k: String) -> void:
 	if k == "ates":
 		atesli = false
+func sarj(k: String) -> int:
+	return ceili(int(Veri.SILAH[k].get("sarj", 1)) * (1.0 + 0.25 * sv("isi")))
+func silah_sec(k: String) -> void:
+	sil_ = k
+	K.sec = k
+	dolt = 0.0
+	ab = 0.25
+	mira.silah_tak(k)
+func silah_ver(k: String) -> void:
+	if not k in K.sil:
+		K.sil.append(k)
+	mermi_[k] = sarj(k)
+	silah_sec(k)
+	S.cal("gorev", -4)
+	H.duyur("Yeni silah: %s\n%s" % [Veri.SILAH[k].ad, Veri.SILAH[k].tur], 4)
+func doldur() -> void:
+	if dolt <= 0 and int(mermi_[sil_]) < sarj(sil_):
+		dolt = float(Veri.SILAH[sil_].dol) * (1.0 - 0.15 * sv("isi"))
+		S.cal("doldur", -2, 1.0 if dolt < 1.3 else 0.85)
 func bakis(d: Vector2) -> void:
-	var h: float = [0.0032, 0.0048, 0.007][int(K.hassas)] * (0.6 if nisan else 1.0) * (0.62 if kilit != null and atesli else 1.0)
+	var h: float = [0.0032, 0.0048, 0.007][int(K.hassas)] * ((0.62 if sil_ != "rayli" else 0.36) if nisan else 1.0) * (0.66 if kilit != null and (atesli or nisan) else 1.0)
 	yaw -= d.x * h
 	pit = clampf(pit - d.y * h, -1.1, 0.75)
 	bosta = 0
@@ -373,7 +465,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if mod != "oyun" or e.is_echo():
 		return
-	var m := {KEY_SPACE: "zipla", KEY_SHIFT: "atil", KEY_Q: "yanki", KEY_F: "motor", KEY_E: "kullan", KEY_ESCAPE: "dur", KEY_CTRL: "ates"}
+	var m := {KEY_SPACE: "zipla", KEY_SHIFT: "atil", KEY_Q: "yanki", KEY_F: "motor", KEY_E: "kullan", KEY_ESCAPE: "dur", KEY_CTRL: "ates", KEY_TAB: "silah", KEY_R: "doldur"}
 	if m.has(e.keycode):
 		if e.pressed:
 			bas(m[e.keycode])
@@ -423,14 +515,70 @@ func direkler(n: int) -> void:
 	for i in n:
 		var a := i / float(n) * TAU + s
 		dogur("pylon", Vector3(120 + sin(a) * 25, 0, -120 + cos(a) * 25), true, true)
-func mermi(p: Vector3, y: Vector3, h: float, d: float) -> void:
+func mermi(p: Vector3, y: Vector3, h: float, d: float, k := Vector3.ZERO) -> void:
 	for m in mer:
 		if m[0] <= 0:
-			m[0] = 4.0
+			m[0] = 3.0
 			m[1] = p
 			m[2] = y.normalized() * h
 			m[3] = d
+			m[4] = k
+			m[5] = false
 			return
+# uzaklığa göre kısılan ses
+func ses3(n: String, p: Vector3, db := 0.0, perde := 1.0) -> void:
+	S.cal(n, db - p.distance_to(P) * 0.38, perde)
+func cizgi(o: Node3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	if d.length() < 0.01:
+		return
+	var y := d.normalized()
+	var x := y.cross(Vector3(0.01, 1, 0.02)).normalized()
+	o.global_transform = Transform3D(Basis(x, d, x.cross(y)), (a + b) / 2)
+func iz_ciz(a: Vector3, b: Vector3, c: Color, kal := 1.0) -> void:
+	var q: Array = iz[izi]
+	izi = (izi + 1) % iz.size()
+	q[1] = minf(1.0, 0.55 + kal * 0.2)
+	q[3] = 9.0 / kal
+	q[0].visible = true
+	q[2].albedo_color = c
+	cizgi(q[0], a, b)
+	q[0].global_transform.basis = q[0].global_transform.basis * Basis.from_scale(Vector3(kal, 1, kal))
+func parla(p: Vector3, y: Vector3, b: float) -> void:
+	for q in parl:
+		if q[1] <= 0:
+			q[1] = 0.05
+			q[0].visible = true
+			q[0].global_transform = Transform3D(Basis.looking_at(-y, Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).rotated(y, randf() * TAU).scaled(Vector3.ONE * b * randf_range(0.8, 1.25)), p)
+			break
+	if isik < 0.7:
+		isik = 0.9 * b
+		omni.position = p
+func duman(p: Vector3, v: Vector3, b: float, s: float, c: Color) -> void:
+	var q: Array = dum[dumi]
+	dumi = (dumi + 1) % 70
+	q[0] = s
+	q[1] = s
+	q[2] = p
+	q[3] = v
+	q[4] = b
+	q[5] = randf() * TAU
+	q[6] = c
+func delik(p: Vector3, nn: Vector3, b: float, kan := false) -> void:
+	var x := nn.cross(Vector3(0.3, 1, 0.2)).normalized().rotated(nn, randf() * TAU)
+	delm.set_instance_transform(deli, Transform3D(Basis(x, nn.cross(x), nn).scaled(Vector3.ONE * b), p + nn * (0.012 + deli * 0.0002)))
+	delm.set_instance_custom_data(deli, Color(1.0 if kan else 0.0, randf(), fmod(Time.get_ticks_msec() / 1000.0, 3600.0), 0))
+	deli = (deli + 1) % 80
+func kovan(p: Vector3, y: Vector3) -> void:
+	var q: Array = pt[pti]
+	q[0] = 1.1
+	q[4] = 1.1
+	q[1] = p
+	q[2] = y.cross(Vector3.UP).normalized() * randf_range(1.6, 2.6) + Vector3(0, randf_range(1.6, 2.4), 0)
+	q[3] = 0.034
+	q[5] = 9.8
+	ptm.set_instance_color(pti, Color(1.6, 0.95, 0.3))
+	pti = (pti + 1) % 240
 func darbe(p: Vector3) -> void:
 	S.cal("darbe")
 	sars = 0.3
@@ -457,21 +605,25 @@ const SUY := Color(0.3, 3, 2.5)
 const KEHR := Color(4, 1.9, 0.6)
 const DAM := Color(0.25, 0.42, 0.42)
 # ---- dövüş
-func canver(d: float) -> void:
+func canver(d: float, kim := Vector3.INF) -> void:
 	if olmez > 0 or mod != "oyun":
 		return
 	hp -= d
 	guvenli = 0
-	yara = minf(1, yara + 0.5)
-	sars = 0.35
-	S.cal("yara")
-	titre(45)
+	yara = minf(1, yara + 0.08 + d * 0.012)
+	sars = maxf(sars, 0.12 + d * 0.008)
+	if kim != Vector3.INF:
+		yonv.append([kim, 1.2])
+	mira.sarsil += Vector2(randf_range(-0.3, 0.3), -0.25)
+	S.cal("yara", -4 if d < 9 else 0)
+	titre(20 + int(d))
 	if hp <= 0:
 		var l := int(K.kredi * 0.1)
 		K.kredi -= l
 		kaydet()
 		suruyor = false
-		H.panel("Akıntı seni aldı", "Cevat Usta seni kıyıdan çekti. %sBu adım baştan başlayacak." % ("%d kredi suya gitti. " % l if l else ""), [["Ayağa kalk", dirilt]])
+		yavas = 0.0
+		H.panel("Mira düştü", "%sBulunduğun adım baştan başlayacak." % ("%d kredi suya gitti. " % l if l else ""), [["Ayağa kalk", dirilt]])
 func dirilt() -> void:
 	H.temizle()
 	mod = "oyun"
@@ -482,85 +634,180 @@ func dirilt() -> void:
 		m[0] = 0.0
 	for e in dusmanlar.duplicate():
 		sil(e)
-	P = Vector3(120, 0, -96) if K.g == 4 and adim > 0 else EV
+	jeton = 0
+	yonv.clear()
+	nisan = false
+	for q in Veri.SILAH:
+		mermi_[q] = sarj(q)
+	P = kn
 	mp = P + Vector3(3, 0, 3)
 	baslat()
-func hasar(e: Dusman, d: float, p: Vector3) -> void:
+func hasar(e: Dusman, d: float, p: Vector3, y := Vector3.ZERO, kafa := false, it := 3.0) -> void:
 	H.isabet = 1.0
+	H.isabet_tur = 1 if kafa else 0
 	e.acik = true
 	if e.kalkan:
 		sac(p, 5, SUY, 4)
-		S.cal("arayuz", -6)
+		S.cal("kalkan", -4)
 		return
+	if kafa:
+		d *= 2.4 if e.tur != "yavuz" else 1.6
 	e.hp -= d
-	e.par = 1
-	S.cal("isabet", -3)
+	e.vuruldu(y, kafa, clampf(d / 25.0, 0.4, 1.6))
+	if sayi.size() < 14:
+		sayi.append([p + Vector3(randf_range(-0.2, 0.2), 0.2, 0), str(roundi(d)), 1 if kafa else 0, 0.7])
+	if e.ins:
+		sac(p, 5, Color(0.55, 0.02, 0.03), 3.2, 0.035, 0.5)
+		duman(p, y * 1.2 + Vector3(0, 0.3, 0), 0.32, 0.35, Color(0.42, 0.02, 0.03, 0.75))
+		if e.tur == "agir":
+			sac(p, 3, KEHR, 5, 0.03, 0.3)
+		S.cal("kafa" if kafa else "etli", -1 if kafa else -3)
+	else:
+		sac(p, 6, KEHR, 5, 0.035, 0.35)
+		S.cal("isabet", -3)
 	if e.hp > 0:
 		return
-	S.cal("patlama")
-	sac(e.position, 90 if e.tur == "boss" else 26, MERC, 16.0 if e.tur == "boss" else 8.0, 0.12, 0.9)
-	sac(e.position, 14, Color(0.12, 0.15, 0.15), 6, 0.22, 1.1)
-	sars = 0.25
+	oldur(e, p, y, kafa, it)
+func oldur(e: Dusman, p: Vector3, y: Vector3, kafa: bool, it: float) -> void:
+	e.canli = false
+	H.isabet_tur = 2
+	S.cal("olum", 0)
 	titre(30)
-	K.kredi += int(e.d.cr)
-	isik = 1.6
-	omni.position = e.position
+	K.kredi += int(e.d.cr) + (10 if kafa else 0)
+	seri = seri + 1 if serit > 0 else 1
+	serit = 3.5
 	if e.d.cr:
-		H.duyur("+%d kredi" % e.d.cr, 1.0)
+		H.olay(("Kafadan" if kafa else {"asker": "Asker indi", "kasap": "Kasap indi", "nisanci": "Nişancı indi", "agir": "Ağır birlik indi", "drone": "Dron düştü"}.get(e.tur, "İndi")) + (["", "", "  İkili!", "  Üçlü!", "  Dörtlü!"][mini(seri, 4)] if seri < 5 else "  Katliam!"), int(e.d.cr) + (10 if kafa else 0), kafa)
 	var dir := e.tur == "pylon"
+	if e.ins:
+		e.ins.ozel("vurus", 0.0)
+		e.ins.dusur((y + Vector3(0, 0.12, 0)) * it * (0.6 if e.tur == "agir" else 1.0), p, e.v, isinla)
+		if e.lazer:
+			e.lazer.visible = false
+		var q := e.ins.global_transform
+		e.ins.reparent(self)
+		e.ins.global_transform = q
+		olu.append([e.ins, 0.0, false])
+		if olu.size() > 8:
+			olu.pop_front()[0].queue_free()
+	else:
+		patla(e.position, 2.2 if e.tur == "boss" else 1.0)
+	var kalan := dusmanlar.filter(func(x: Dusman) -> bool: return x != e and x.acik and x.gorev).size()
+	if e.gorev and kalan == 0 and e.tur != "drone" and not dir:
+		yavas = 1.1
+		yavk = 0.22
+		fovz = -9.0
+	elif kafa:
+		yavas = 0.09
+		yavk = 0.12
 	sil(e)
 	if dir and G.has("b") and is_instance_valid(G.b) and not dusmanlar.any(func(x: Dusman) -> bool: return x.tur == "pylon"):
 		G.b.kalkan = false
 		H.duyur("Kalkan düştü, vur")
+func patla(p: Vector3, b := 1.0) -> void:
+	S.cal("patlama")
+	sac(p, int(30 * b), MERC, 9.0 * b, 0.10, 0.8)
+	sac(p, int(12 * b), Color(0.10, 0.11, 0.13), 6 * b, 0.2, 1.1)
+	for i in int(7 * b):
+		duman(p + Vector3(randf() - 0.5, randf() - 0.3, randf() - 0.5) * b, Vector3(randf() - 0.5, randf() * 0.8, randf() - 0.5) * 2.5 * b, 1.3 * b, randf_range(0.7, 1.4), Color(0.16, 0.14, 0.17, 0.7) if i % 3 else Color(2.6, 1.0, 0.3, 0.8))
+	parla(p, Vector3.UP, 5.0 * b)
+	sars = maxf(sars, 0.35 * b)
+	isik = 2.0
+	omni.position = p
 func hedef_bul() -> void:
 	kilit = null
 	var o := kam.global_position
 	var f := -kam.global_basis.z
-	var en := 0.24 if not nisan else 0.12
+	var en := 0.13 if not nisan else 0.075
 	for e in dusmanlar:
-		var d: Vector3 = e.position - o
+		var c: Vector3 = e.orta()
+		var d: Vector3 = c - o
 		var l := d.length()
-		if l > 70 or l < 0.5 or not e.acik and l > 40:
+		if l > float(Veri.SILAH[sil_].men) or l < 0.5 or not e.acik and l > 45:
 			continue
-		var a := f.angle_to(d) - atan(e.d.r / l)
-		if a < en and gorur(o + d / l * minf(kd, l * 0.5), e.position - d / l * (e.d.r + 0.1)):
+		var a := f.angle_to(d) - atan(e.d.r * 0.6 / l)
+		if a < en and gorur(o + d / l * minf(kd, l * 0.5), c - d / l * (e.d.r + 0.1)):
 			en = maxf(a, 0)
 			kilit = e
+func isin_at(o: Vector3, y: Vector3, del: bool) -> Array:
+	# ışına değen düşmanlar (yakından uzağa) ve duvar
+	var r := isinla(o + y * minf(kd, 0.6), o + y * 160)
+	var L: float = o.distance_to(r.position) if r else 160.0
+	var l := []
+	for e in dusmanlar:
+		var z: Dictionary = e.isabet(o, y)
+		if z and z.u < (L if not del else L + 0.0) and z.u > kd * 0.5:
+			l.append(z)
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.u < b.u)
+	return [l if del else l.slice(0, 1), r, L]
 func ates() -> void:
-	ab = 0.15
+	var Q: Dictionary = Veri.SILAH[sil_]
+	if dolt > 0:
+		return
+	if int(mermi_[sil_]) <= 0:
+		doldur()
+		return
 	nis = 1.0
 	var o := kam.global_position
 	var f := -kam.global_basis.z
-	var son: Vector3
-	if kilit:
-		son = kilit.position + Vector3(randf_range(-0.15, 0.15), randf_range(-0.1, 0.25), randf_range(-0.15, 0.15)) * kilit.d.r
-	else:
-		var r := isinla(o + f * kd, o + f * 90)
-		son = r.position if r else o + f * 90
-	var nz: Vector3 = mira.silah.global_transform * Vector3(0, 0.056, 0.55)
-	var q: Array = iz[izi]
-	izi = (izi + 1) % 7
-	q[1] = 1.0
-	q[0].visible = true
-	var d := son - nz
-	var y := d.normalized()
-	var x := y.cross(Vector3(0.01, 1, 0.02)).normalized()
-	q[0].global_transform = Transform3D(Basis(x, d, x.cross(y)), (nz + son) / 2)
-	S.cal("ates", -2)
-	isi += 9.0 / (1 + 0.33 * sv("isi"))
-	pit += 0.005
-	isik = 1.0
-	omni.position = nz
-	if isi >= 100:
-		isi = 100
-		kizgin = true
-		S.cal("isindi")
-	sac(son, 6, SUY, 4, 0.05, 0.35)
-	if kilit:
-		hasar(kilit, 17 * (1 + 0.25 * sv("guc")), son)
-	for h in W.hk:
-		if h.pos.distance_squared_to(P) < 480:
-			h.k = 5.0
+	# dibindeki düşmana dipçik
+	for e in dusmanlar:
+		if e.ins and e.position.distance_to(P) < 1.55 and f.dot((e.position - P).normalized()) > 0.3:
+			ab = 0.5
+			mira.savur = 1.0
+			S.cal("yumruk")
+			sars = 0.14
+			titre(40)
+			hasar(e, 55.0 * (1 + 0.15 * sv("guc")), e.orta(), Vector3(f.x, 0.1, f.z).normalized(), false, 5.0)
+			if is_instance_valid(e) and not e.tur in ["agir", "yavuz"]:
+				e.sersem = 0.7
+				e.itme += Vector3(f.x, 0, f.z) * 5
+			return
+	ab = Q.hiz
+	mermi_[sil_] = int(mermi_[sil_]) - 1
+	var nz: Vector3 = mira.namlu()
+	var yf := f
+	if kilit and not isin_at(o, f, false)[0]:
+		yf = f.slerp((kilit.orta() + Vector3(0, 0.05, 0) - o).normalized(), 1.0) # küçük nişan yardımı
+	var sa := (float(Q.sac) + acilma * 0.022) * (0.45 if nisan else 1.0)
+	for i in int(Q.n):
+		var y := (yf + (kam.global_basis.x * randfn(0, 1) + kam.global_basis.y * randfn(0, 1)) * sa * 0.6).normalized()
+		var z := isin_at(o, y, Q.get("del", false))
+		var son: Vector3 = o + y * minf(z[2], 90.0)
+		if z[0] and not Q.get("del", false):
+			son = o + y * z[0][0].u
+		for h in z[0]:
+			if is_instance_valid(h.e) and h.e.canli:
+				var ha: float = Q.has * (1 + 0.15 * sv("guc")) * (clampf(1.35 - h.u / Q.men, 0.35, 1.0))
+				hasar(h.e, ha, o + y * h.u, y, h.kafa, Q.it)
+		if z[1] and (not z[0] or Q.get("del", false)):
+			var c: Vector3 = z[1].position
+			var nn: Vector3 = z[1].normal
+			delik(c, nn, randf_range(0.10, 0.16) * (2.0 if sil_ == "rayli" else 1.0))
+			if i < 4:
+				sac(c + nn * 0.05, 4, KEHR, 4, 0.025, 0.3)
+				duman(c + nn * 0.1, nn * 1.1, 0.35, 0.5, Color(0.30, 0.30, 0.34, 0.45))
+			if randf() < 0.3:
+				S.cal("sekme", -9)
+		if i < 5:
+			iz_ciz(nz, son, Color(1.4, 0.5, 3.2) if sil_ == "rayli" else Color(3.2, 1.6, 0.6), 3.0 if sil_ == "rayli" else 1.0)
+	parla(nz, f, {"tabanca": 0.8, "tufek": 1.0, "pompali": 1.9, "rayli": 2.0}[sil_])
+	duman(nz, f * 1.5 + Vector3(0, 0.4, 0), 0.16, 0.4, Color(0.5, 0.5, 0.55, 0.28))
+	if sil_ != "rayli":
+		kovan(mira.silah.global_position + Vector3(0, 0.06, 0), f)
+	S.cal(Q.ses, 1)
+	mira.tep = 1.0
+	var tk: float = Q.tepme * (0.7 if nisan else 1.0)
+	tepk += Vector2(randf_range(-0.35, 0.35), 1.0) * tk * 0.018
+	pit = minf(0.75, pit + tk * 0.0035)
+	acilma = minf(1.0, acilma + 0.10 * Q.tepme + 0.04)
+	sars = maxf(sars, 0.035 * tk)
+	titre(int(8 + tk * 9))
+	isik = 1.2
+	omni.position = nz + f * 0.4
+	if int(mermi_[sil_]) <= 0:
+		doldur()
+	W.korkut(P)
 func yanki() -> void:
 	yankib = yankit()
 	S.cal("yanki")
@@ -571,8 +818,13 @@ func yanki() -> void:
 	for e in dusmanlar.duplicate():
 		if e.position.distance_to(P) < m + e.d.r:
 			if not e.tur in ["boss", "pylon"]:
-				e.sersem = 2.6
-			hasar(e, 28 + 10 * sv("yanki"), e.position)
+				e.sersem = 2.2 if e.tur != "yavuz" else 0.7
+			var yy: Vector3 = e.position - P
+			yy.y = 0
+			yy = yy.normalized()
+			if e.ins:
+				e.itme += yy * 9
+			hasar(e, 40 + 15 * sv("yanki"), e.orta(), (yy + Vector3(0, 0.45, 0)).normalized(), false, 8.0)
 	for b in mer:
 		if b[0] > 0 and b[1].distance_to(P) < m:
 			b[0] = 0.0
@@ -601,21 +853,42 @@ func baslat() -> void:
 		if e.gorev:
 			sil(e)
 	H.pat = -1
+	jeton = 0
+	kn = P
 	var a := gor()
 	G = {"i": 0, "s": 0.0, "n": 0.0, "k": 0}
 	if a.is_empty():
 		H.gor = ["Serbest dolaşım", "", ""]
 		hed = null
 		return
+	if adim == 0:
+		H.bolum("%d. bölüm" % (int(K.g) + 1), Veri.GOREV[int(K.g)].ad)
 	if a.t == "patron":
-		G["b"] = dogur("boss", Vector3(120, 0, -120), true)
-	H.gor = [Veri.GOREV[int(K.g)].ad, a.get("yazi", "Cevat Usta ile konuş" if a.get("kim") == "cevat" else "Defne ile konuş"), ""]
+		G["b"] = dogur(a.tur, Vector3(a.yer[0], 0, a.yer[1]), true)
+	H.gor = [Veri.GOREV[int(K.g)].ad, a.get("yazi", ""), ""]
 	if a.has("soz") and a.t != "konus":
 		H.konus(a.soz, kurulum)
+	elif a.get("holo", false):
+		H.konus(a.soz, ileri)
 	else:
 		kurulum()
+func dalga_kur() -> void:
+	var a := gor()
+	var m: Vector3 = Vector3(a.yer[0], 0, a.yer[1]) if a.yer else P
+	for k in a.dalga[G.i]:
+		var p := yakin(m, 9, 20)
+		for i in 12: # göz önünde belirmesin
+			if p.distance_to(P) > 11 and not gorur(p + Vector3(0, 1.4, 0), P + Vector3(0, 1.4, 0)):
+				break
+			p = yakin(m, 9, 24)
+		if p.distance_to(P) < 8:
+			p = yakin(m, 15, 24)
+		dogur(k, p, true, true)
+	G.k = 0
 func kurulum() -> void:
 	var a := gor()
+	if a.has("tel"):
+		H.telsiz(a.tel)
 	match a.t:
 		"topla":
 			G["al"] = []
@@ -624,9 +897,13 @@ func kurulum() -> void:
 				kaps[i].position = Vector3(a.yer[i][0], 1.4, a.yer[i][1])
 				for k in a.dusman:
 					dogur(k, yakin(kaps[i].position, 4, 11), true)
-		"vur":
-			for k in a.dusman:
-				dogur(k, yakin(P, 12, 20), true, true)
+		"savas":
+			dalga_kur()
+		"secim":
+			var l := []
+			for q in a.sec:
+				l.append([q[0], func() -> void: K.cevat = q[1]; H.kapat(); ileri()])
+			H.panel(a.bas, a.met, l)
 		"yaris":
 			G.s = a.sure
 			G["go"] = false
@@ -637,9 +914,11 @@ func kurulum() -> void:
 				role[i].position = Vector3(a.yer[i][0], 0, a.yer[i][1])
 		"patron":
 			G.b.acik = true
-			direkler(3)
-			H.duyur("Kalkanı besleyen üç direği kır", 5)
+			if a.tur == "boss":
+				direkler(3)
+				H.duyur("Kalkanı besleyen üç direği kır", 5)
 func ileri() -> void:
+	var ver: String = gor().get("ver", "")
 	adim += 1
 	var M: Dictionary = Veri.GOREV[int(K.g)]
 	if adim >= M.adim.size():
@@ -651,14 +930,16 @@ func ileri() -> void:
 		S.cal("gorev")
 	kaydet()
 	baslat()
+	if ver != "":
+		silah_ver(ver)
 func sonuc() -> void:
-	H.konus(Veri.SON.soz, func() -> void: H.panel("Karar senin", "Kapağın altındaki su ışıldıyor. Elin kolda.", [[Veri.SON.a[0], bitir.bind("a")], [Veri.SON.b[0], bitir.bind("b")]]))
+	H.konus(Veri.SON.soz, func() -> void: H.panel("Karar senin", "Deniz'in parmakları hâlâ sıcak. Fiş elinin altında.", [[Veri.SON.a[0], bitir.bind("a")], [Veri.SON.b[0], bitir.bind("b")]]))
 func bitir(k: String) -> void:
 	K.son = k
 	dalga = {"p": Vector3(120, 0, -120), "r": 0.0, "m": 380.0}
 	S.cal("yanki")
 	ileri()
-	H.panel(Veri.SON[k][1], Veri.SON[k][2] + "\n\nKent açık kalıyor. Kalan anıları arayabilirsin (%d/12)." % K.ani.size(), [["Kentte kal", H.kapat]])
+	H.panel(Veri.SON[k][1], Veri.SON[k][2] + "\n\n" + Veri.SON.get(K.cevat, "") + "\n\nKent açık kalıyor. Kalan anıları arayabilirsin (%d/12)." % K.ani.size(), [["Kentte kal", H.kapat]])
 func uz(x: float, z: float) -> float:
 	return Vector2(P.x - x, P.z - z).length()
 func gorev(dt: float) -> void:
@@ -693,13 +974,34 @@ func gorev(dt: float) -> void:
 				ek = "%d/%d" % [G.al.size(), a.yer.size()]
 				if en < 3:
 					H.ist = ["Al", func() -> void: G.al.append(j); kaps[j].visible = false; S.cal("topla"); sac(kaps[j].position, 24, SUY, 5); if G.al.size() == a.yer.size(): ileri()]
-			"vur":
+			"savas":
 				var f := dusmanlar.filter(func(e: Dusman) -> bool: return e.gorev)
 				if f.is_empty():
-					ileri()
-					return
-				hed = f[0].position
-				ek = "Kalan %d" % f.size()
+					if G.k == 0:
+						G.k = 1
+						G.i += 1
+						if G.i >= a.dalga.size():
+							G.s = 1.3
+						else:
+							G.s = 2.2
+							if a.get("yardim", false) and K.cevat == "yardim":
+								hp = enhp()
+								H.telsiz([["cevat", "Sana ilaç attım kızım. Ayakta kal."]])
+							else:
+								hp = minf(enhp(), hp + 25)
+					G.s -= dt
+					if G.s <= 0:
+						if G.i >= a.dalga.size():
+							ileri()
+							return
+						dalga_kur()
+				else:
+					var en := 1e9
+					for e in f:
+						if e.position.distance_to(P) < en:
+							en = e.position.distance_to(P)
+							hed = e.position
+				ek = "Dalga %d/%d   Kalan %d" % [mini(G.i + 1, a.dalga.size()), a.dalga.size(), f.size()]
 			"yaris":
 				var q: Array = a.yer[G.i]
 				hed = Vector3(q[0], 0, q[1])
@@ -753,12 +1055,16 @@ func gorev(dt: float) -> void:
 			"patron":
 				if not is_instance_valid(G.get("b")) or G.b.hp <= 0:
 					ileri()
-					H.duyur("Bekçi sustu", 4)
+					if a.tur == "yavuz":
+						H.telsiz([["yavuz", "Kapıyı bana... içeriden açtılar, Mira."], ["yavuz", "Çayını kim koyuyorsa... ona sor."]])
+					else:
+						H.duyur("Bekçi sustu", 4)
 					return
 				hed = G.b.position
 				H.pat = G.b.hp / G.b.enb
-				if uz(120, -120) > 55:
-					ek = "Meydana dön"
+				H.pata = "Yavuz" if a.tur == "yavuz" else "Bekçi"
+				if uz(a.yer[0], a.yer[1]) > 55:
+					ek = "Geri dön"
 			"karar":
 				hed = Vector3(120, 0, -120)
 				if uz(120, -120) < 5:
@@ -774,7 +1080,10 @@ func _process(dt: float) -> void:
 		return
 	var ham := maxf(dt, 0.0001)
 	dt = minf(dt, 0.05)
-	hk = dt / ham # kare atlansa bile hareket sabit kalsın
+	if yavas > 0:
+		yavas -= dt
+		dt *= lerpf(1.0, yavk, clampf(yavas * 6.0, 0.0, 1.0))
+	hk = dt / ham # kare atlansa ya da zaman yavaşlasa bile hareket doğru kalsın
 	t += dt
 	if mod == "oyun":
 		oyna(dt)
@@ -803,11 +1112,30 @@ func oyna(dt: float) -> void:
 	guvenli += dt
 	nis = maxf(0, nis - dt * 0.8)
 	bosta += dt
-	if guvenli > 6:
+	if guvenli > 4:
 		hp = minf(enhp(), hp + dt * 9)
-	isi = maxf(0, isi - dt * (55.0 if kizgin else 48.0 if ab < -0.15 else 10.0))
-	if kizgin and isi <= 0:
-		kizgin = false
+	acilma = maxf(0, acilma - dt * 2.4)
+	tepk = tepk.lerp(Vector2.ZERO, 1 - exp(-dt * 11))
+	fovz = lerpf(fovz, 0.0, 1 - exp(-dt * 5))
+	serit -= dt
+	jeton = dusmanlar.filter(func(e: Dusman) -> bool: return e.kac > 0).size()
+	if dolt > 0:
+		dolt -= dt
+		mira.doldur = clampf(dolt / float(Veri.SILAH[sil_].dol), 0.0, 1.0)
+		if dolt <= 0:
+			mermi_[sil_] = sarj(sil_)
+			S.cal("doldur", -5, 1.5)
+	elif ab < -1.4 and int(mermi_[sil_]) < sarj(sil_) * 0.55:
+		doldur()
+	for q in yonv.duplicate():
+		q[1] -= dt
+		if q[1] <= 0:
+			yonv.erase(q)
+	for q in sayi.duplicate():
+		q[3] -= dt
+		q[0].y += dt * 0.9
+		if q[3] <= 0:
+			sayi.erase(q)
 	var g := giris()
 	var su := W.suda(P)
 	var on := P
@@ -839,7 +1167,16 @@ func oyna(dt: float) -> void:
 		if atils > 0:
 			atils -= dt
 			v = atily
-			sac(P + Vector3.UP * 0.9, 2, MERC, 1, 0.06, 0.35, 0)
+			duman(P + Vector3(0, 0.7, 0), Vector3.ZERO, 0.7, 0.25, Color(0.10, 0.5, 0.9, 0.30))
+			for e in dusmanlar.duplicate():
+				if e.ins and e.sersem <= 0 and e.position.distance_to(P) < 1.25:
+					S.cal("yumruk")
+					sars = 0.2
+					var iy := atily.normalized()
+					if not e.tur in ["agir", "yavuz"]:
+						e.itme += iy * 10
+						e.sersem = 1.4
+					hasar(e, 45, e.orta(), iy, false, 7.0)
 		else:
 			v = v.lerp(y, minf(1, dt * (4.0 if P.y > 0.05 else 12.0)))
 		dy -= 19 * dt
@@ -869,29 +1206,48 @@ func oyna(dt: float) -> void:
 		yuz = lerp_angle(yuz, is_, minf(1, dt * 13))
 	hizv = (P - on) / maxf(dt, 0.001) if suruyor else hizv
 	hedef_bul()
-	if kilit and atesli and bosta > 0.12:
-		var d := kilit.position - kam.global_position
+	if kilit and (atesli or nisan) and bosta > 0.12:
+		var d := kilit.orta() - kam.global_position
 		yaw = lerp_angle(yaw, atan2(d.x, d.z), dt * 3.2)
 		pit = lerpf(pit, asin(clampf(d.normalized().y, -1, 1)), dt * 3.0)
-	if atesli and ab <= 0 and not kizgin:
+	if atesli and ab <= 0:
 		ates()
+	if dusmanlar.any(func(e: Dusman) -> bool: return e.acik and e.gorev):
+		W.bosalt = 2.0
+	# siper: bariyer dibinde ateş etmiyorsan kendiliğinden çömel
+	var sp := false
+	if not suruyor and not nisan and nis <= 0.25 and not atesli and hizv.length() < 2.0 and dusmanlar.any(func(e: Dusman) -> bool: return e.acik):
+		for q in W.K.siper:
+			if uz(q[0], q[1]) < float(q[2]) + 0.5:
+				sp = true
+				break
+	mira.cok = 1.0 if sp else 0.0
 	for e in dusmanlar.duplicate():
 		if is_instance_valid(e):
 			e.guncelle(dt)
-	var gv := P + Vector3(0, 1.1, 0)
+	var gv := P + Vector3(0, 0.55 if mira.cok > 0.5 else 1.05, 0)
+	var gr_ := 0.38 if mira.cok > 0.5 else 0.48
 	for i in 90:
 		var m: Array = mer[i]
 		if m[0] > 0:
 			m[0] -= dt
 			var e: Vector3 = m[1]
 			m[1] += m[2] * dt
-			if m[1].distance_to(gv) < 0.65:
-				canver(m[3])
+			var yk_ := Geometry3D.get_closest_point_to_segment(gv, e, m[1])
+			var du: Dictionary = isinla(e, m[1])
+			if yk_.distance_to(gv) < gr_ and (du.is_empty() or e.distance_to(du.position) > e.distance_to(yk_)):
+				canver(m[3], m[4])
 				m[0] = 0.0
-			elif m[1].y < 0 or not gorur(e, m[1]):
-				sac(e, 4, MERC, 3, 0.05, 0.3)
+			elif du or m[1].y < 0:
+				if du:
+					sac(du.position, 4, KEHR, 3.5, 0.03, 0.3)
+					duman(du.position + du.normal * 0.1, du.normal, 0.3, 0.4, Color(0.3, 0.3, 0.34, 0.4))
+					delik(du.position, du.normal, 0.12)
 				m[0] = 0.0
-			merm.set_instance_transform(i, Transform3D(Basis(), m[1] if m[0] > 0 else Vector3(0, -50, 0)))
+			elif not m[5] and yk_.distance_to(gv) < 1.7:
+				m[5] = true
+				S.cal("vizz", -5)
+			merm.set_instance_transform(i, Transform3D(Basis.looking_at(m[2].normalized(), Vector3(0.01, 1, 0)) * Basis.from_scale(Vector3.ONE * clampf(m[1].distance_to(kam.global_position) / 9.0, 0.12, 1.0)), m[1]) if m[0] > 0 else Transform3D(Basis(), Vector3(0, -50, 0)))
 	for d in dar:
 		if d.o.visible:
 			d.r += dt * 14
@@ -917,10 +1273,10 @@ func oyna(dt: float) -> void:
 	gez -= dt
 	if gez < 0:
 		gez = 9
-		if K.g > 0 and dusmanlar.size() < 4 and not gor().get("t", "") in ["patron", "yaris", "hack"] and P.distance_to(EV) > 60:
+		if K.g > 0 and dusmanlar.size() < 4 and not gor().get("t", "") in ["patron", "yaris", "hack", "savas", "git"] and P.distance_to(EV) > 60:
 			var q := yakin(P, 50, 80)
 			if not W.suda(q) and q.distance_to(EV) > 50:
-				for k in [["drone", "drone"], ["guard", "drone"], ["guard", "guard"]].pick_random():
+				for k in [["asker", "asker"], ["asker", "drone"], ["asker", "kasap"]].pick_random():
 					dogur(k, yakin(q, 1, 6))
 	gorev(dt)
 func gorunum(dt: float) -> void:
@@ -935,10 +1291,13 @@ func gorunum(dt: float) -> void:
 	mira.hiz = 0.0 if suruyor else h
 	mira.binis = 1.0 if suruyor else 0.0
 	mira.nisan = 1.0 if (nis > 0 or nisan or atesli) and mod == "oyun" else 0.0
-	mira.bak = Vector2(wrapf(yaw - mira.rotation.y, -PI, PI), pit)
+	mira.bak = Vector2(wrapf(yaw - mira.rotation.y, -PI, PI) + 0.035, pit + tepk.y)
+	mira.yonel = wrapf(atan2(hizv.x, hizv.z) - mira.rotation.y, -PI, PI) if h > 0.3 else 0.0
+	if dolt <= 0:
+		mira.doldur = 0.0
 	mira.yere = 0.0 if havada else 1.0
 	mira.dash = move_toward(mira.dash, 1.0 if atils > 0 else 0.0, dt * 9)
-	mira.silah.visible = mira.nisan > 0 or not suruyor
+	mira.silah.visible = mod != "soz" and (mira.nisan > 0 or not suruyor)
 	mira.guncelle(dt)
 	var ko: String = H.lines[H.li][0] if mod == "soz" and H.li < H.lines.size() else ""
 	for q in [[cevat, "cevat"], [defne, "defne"]]:
@@ -965,11 +1324,42 @@ func gorunum(dt: float) -> void:
 			ptm.set_instance_transform(i, Transform3D(Basis(Vector3(0.6, 0.64, 0.48), i + t * 4).scaled(Vector3.ONE * maxf(0.001, q[3] * q[0] / q[4])), q[1]) if q[0] > 0 else Transform3D(Basis(), Vector3(0, -50, 0)))
 	for q in iz:
 		if q[0].visible:
-			q[1] -= dt * 9
+			q[1] -= dt * (q[3] if q.size() > 3 else 9.0)
 			q[2].albedo_color.a = maxf(0, q[1])
 			if q[1] <= 0:
 				q[0].visible = false
-	isik = maxf(0, isik - dt * 7)
+	for q in parl:
+		if q[1] > 0:
+			q[1] -= dt
+			if q[1] <= 0:
+				q[0].visible = false
+	for i in 70:
+		var q: Array = dum[i]
+		if q[0] > 0:
+			q[0] -= dt
+			q[3] *= exp(-dt * 2.5)
+			q[2] += q[3] * dt
+			var u: float = 1.0 - q[0] / q[1]
+			dumm.set_instance_transform(i, Transform3D(Basis(kam.global_basis.x, kam.global_basis.y, kam.global_basis.z).rotated(kam.global_basis.z, q[5] + u * 0.6).scaled(Vector3.ONE * q[4] * (0.6 + u * 1.6)), q[2]) if q[0] > 0 else Transform3D(Basis(), Vector3(0, -50, 0)))
+			var c: Color = q[6]
+			c.a *= (1.0 - u) * minf(1.0, u * 8.0 + 0.3)
+			dumm.set_instance_custom_data(i, c)
+	for q in olu.duplicate():
+		q[1] += dt
+		q[0].guncelle(dt)
+		if q[1] > 1.6 and not q[2] and q[0].dp.size() > 0:
+			q[2] = true
+			var yp: Vector3 = q[0].to_global(q[0].dp[1])
+			if not W.suda(yp):
+				delik(Vector3(yp.x, 0.02, yp.z), Vector3.UP, 1.5, true)
+		if q[1] > 16.0:
+			q[0].position.y -= dt * 0.25
+		if q[1] > 19.0:
+			olu.erase(q)
+			q[0].queue_free()
+	isik = maxf(0, isik - dt * 9)
+	W.isiklar(P, dt)
+	W.parcaciklar(P if mod != "menu" else kam.position, dt)
 	omni.light_energy = 0.4 + isik * 1.3
 	if isik <= 0.05:
 		omni.position = P + Vector3(0, 2.2, 0)
@@ -995,7 +1385,7 @@ func gorunum(dt: float) -> void:
 	z.set_shader_parameter("golge", gl)
 	yara = maxf(0.3 + sin(t * 5) * 0.08 if hp < enhp() * 0.3 and mod == "oyun" else 0.0, yara - dt * 1.6)
 	var tp: String = gor().get("t", "") if basladi else "yaris"
-	isin.visible = hed != null and mod != "menu" and not tp in ["yaris", "patron", "vur"]
+	isin.visible = hed != null and mod != "menu" and not tp in ["yaris", "patron", "savas"]
 	hal.visible = isin.visible
 	if hed != null:
 		isin.position = Vector3(hed.x, 30, hed.z)
@@ -1007,36 +1397,45 @@ func kamera(dt: float) -> void:
 	sars = maxf(0, sars - dt)
 	if mod == "menu":
 		var s := t * 0.05
-		kam.position = Vector3(W.bogaz(68) - 6 + sin(s) * 4, 4.2 + sin(s * 1.7), 68)
-		kam.look_at(Vector3(20 + sin(s) * 8, 17, -60))
-		kam.fov = 50
+		# menü: Boğaz boyunca spline üzerinde süzülen kamera
+		var L := W.menu_yol.get_baked_length()
+		var u := (0.5 - 0.5 * cos(s * 0.55)) * L
+		kam.position = W.menu_yol.sample_baked(u, true)
+		kam.look_at(W.menu_bak.sample_baked(u / L * W.menu_bak.get_baked_length(), true))
+		kam.fov = 52
 		return
 	if mod == "soz" and H.li < H.lines.size():
 		var w: String = H.lines[H.li][0]
 		var n: Insan = {"cevat": cevat, "defne": defne, "mira": mira}.get(w)
-		if n:
-			var y := n.rotation.y + (0.45 if w != "mira" else -0.5)
-			var h := n.global_position + Vector3(0, 1.58, 0)
-			var g := h + Vector3(sin(y), 0.02, cos(y)) * 1.25
-			if w == "mira" and not bos(g, 0.15):
-				g = h + Vector3(sin(y + 2), 0.1, cos(y + 2)) * 1.6
-			kam.position = kam.position.lerp(g, k) if kam.position.distance_to(g) < 7 else g
-			lk = lk.lerp(h - kam.global_basis.x * 0.18, k * 1.3) if lk.distance_to(h) < 6 else h
-			kam.look_at(lk)
-			kam.fov = lerpf(kam.fov, 38, k)
-		else:
-			var bo := Vector3(120 + 4.0, 1.5, -120 + (11 if w == "bekci" else 6))
-			kam.position = kam.position.lerp(bo, k) if kam.position.distance_to(bo) < 14 else bo
-			lk = Vector3(120, 6.2 if w == "bekci" else 1.0, -120)
-			kam.fov = 60
-			kam.look_at(lk)
+		if not n:
+			n = holo_al(w)
+		var h := n.kafa() + Vector3(0, 0.02, 0)
+		var bak_ := n.rotation.y
+		var yan_ := 0.42 if H.li % 2 else -0.36
+		var g := h + Vector3(sin(bak_ + yan_), 0.03, cos(bak_ + yan_)) * (0.95 if H.li % 3 else 1.35)
+		var rr := isinla(h + (g - h) * 0.3, g)
+		if rr:
+			yan_ = -yan_ * 1.8
+			g = h + Vector3(sin(bak_ + yan_), 0.05, cos(bak_ + yan_)) * 0.95
+		if H.li != _sl:
+			_sl = H.li
+			kam.position = g
+			lk = h
+		kam.position = kam.position.lerp(g + kam.global_basis.x * sin(t * 0.5) * 0.02, k)
+		var kay := -0.17 if yan_ > 0 else 0.17
+		lk = lk.lerp(h + kam.global_basis.x * kay - Vector3(0, 0.10, 0), k)
+		kam.look_at(lk)
+		kam.fov = 34
 		return
+	_sl = -1
+	for q in holo.values():
+		q.visible = false
 	var c := cos(pit)
 	var d := Vector3(sin(yaw) * c, sin(pit), cos(yaw) * c)
 	var sag := Vector3(-cos(yaw), 0, sin(yaw))
-	var is_ := 5.6 if suruyor else 1.9 if nisan else 3.5
+	var is_ := 5.4 if suruyor else (1.15 if sil_ != "rayli" else 0.7) if nisan else 2.55
 	kd = lerpf(kd, is_, minf(1, dt * 7))
-	var f := P + Vector3(0, 1.9 if suruyor else 1.62, 0)
+	var f := P + Vector3(0, 1.9 if suruyor else (1.56 if mira.cok < 0.5 else 1.28), 0)
 	var yn := 0.0 if suruyor else 0.55
 	if yn > 0:
 		var r := isinla(f, f + sag * (yn + 0.25))
@@ -1048,6 +1447,25 @@ func kamera(dt: float) -> void:
 	if sars > 0:
 		kam.position += Vector3(randf() - 0.5, randf() - 0.5, 0) * sars * 0.2
 	kam.look_at(kam.position + d)
+	kam.rotation.y += tepk.x
+	kam.rotation.x += tepk.y
 	kam.rotation.z = egim * 0.18
 	lk = kam.position + d * 3
-	kam.fov = lerpf(kam.fov, 38.0 if nisan else 58.0 + (absf(mh) * 0.45 if suruyor else 0.0), minf(1, dt * 8))
+	kam.fov = lerpf(kam.fov, float(Veri.SILAH[sil_].zum) if nisan else 62.0 + fovz + (absf(mh) * 0.45 if suruyor else 0.0), minf(1, dt * 8))
+
+var _sl := -1
+func holo_al(w: String) -> Insan:
+	if not holo.has(w):
+		var n := Insan.new()
+		add_child(n)
+		n.kur(w)
+		n.ozel("holo", 1.0)
+		holo[w] = n
+	var n: Insan = holo[w]
+	if not n.visible or n.position.distance_to(P) > 6:
+		n.position = P + Vector3(sin(mira.rotation.y), 0, cos(mira.rotation.y)) * 2.0
+		n.rotation.y = mira.rotation.y + PI
+	n.visible = true
+	n.konusma = 0.8
+	n.guncelle(get_process_delta_time())
+	return n

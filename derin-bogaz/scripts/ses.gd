@@ -9,9 +9,9 @@ var isi := 0.0
 var hedef := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n in ["ates", "isabet", "patlama", "yara", "dusman_ates", "atil", "zipla", "adim", "yanki", "topla", "gorev", "arayuz", "konus", "isindi", "bin", "darbe", "hack"]:
+	for n in ["ates", "isabet", "patlama", "yara", "dusman_ates", "atil", "zipla", "adim", "yanki", "topla", "gorev", "arayuz", "konus", "isindi", "bin", "darbe", "hack", "ates_tabanca", "ates_tufek", "ates_pompali", "ates_rayli", "ates_dusman", "doldur", "etli", "kafa", "olum", "vizz", "sekme", "yumruk", "kalkan", "hedef"]:
 		S[n] = load("res://assets/audio/%s.ogg" % n)
-	for q in 14:
+	for q in 22:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		havuz.append(p)
@@ -29,6 +29,8 @@ func _dongu(n: String, db: float) -> AudioStreamPlayer:
 	p.play()
 	return p
 func cal(n: String, db := 0.0, perde := 1.0) -> void:
+	if db < -30.0:
+		return
 	var p := havuz[i]
 	i = (i + 1) % havuz.size()
 	p.stream = S[n]

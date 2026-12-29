@@ -1,9 +1,9 @@
 class_name Arayuz extends CanvasLayer
 # Dokunmatik kumanda, göstergeler, diyaloglar, menüler
 const MUR := Color("fff0d8")
-const KOY := Color("07191c")
-const MER := Color("ff6a4d")
-const SU := Color("5fe3cd")
+const KOY := Color("080a14")
+const MER := Color("ff2f5b")
+const SU := Color("45c8ff")
 const KEH := Color("ffb45a")
 var o: Node
 var baslik: Font = load("res://assets/title.ttf")
@@ -39,7 +39,23 @@ var li := 0
 var lt := 0.0
 var bitti: Callable
 var menude := true
-const AD := {"ates": "Ateş", "zipla": "Zıpla", "atil": "Atıl", "yanki": "Yankı", "motor": "Motor", "nisan": "Nişan", "kullan": "Konuş", "dur": "Duraklat"}
+var isabet_tur := 0
+var pata := "Bekçi"
+var olaylar: Array = []
+var tl: Array = []
+var tlt := 0.0
+var bol := ["", "", 0.0]
+func telsiz(s: Array) -> void:
+	if tl.is_empty():
+		tlt = 0.0
+	tl.append_array(s)
+func olay(t: String, k: int, kafa: bool) -> void:
+	olaylar.append([t, k, kafa, 2.6])
+	if olaylar.size() > 4:
+		olaylar.pop_front()
+func bolum(a: String, b: String) -> void:
+	bol = [a, b, 4.5]
+const AD := {"ates": "Ateş", "zipla": "Zıpla", "atil": "Atıl", "yanki": "Yankı", "motor": "Motor", "nisan": "Nişan", "silah": "Silah", "doldur": "Doldur", "kullan": "Konuş", "dur": "Duraklat"}
 func kur(oyun: Node) -> void:
 	o = oyun
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -70,8 +86,8 @@ func kur(oyun: Node) -> void:
 	var gr := TextureRect.new()
 	var gt := GradientTexture2D.new()
 	var gd := Gradient.new()
-	gd.set_color(0, Color(0.01, 0.06, 0.07, 0))
-	gd.set_color(1, Color(0.01, 0.06, 0.07, 0.95))
+	gd.set_color(0, Color(0.012, 0.016, 0.04, 0))
+	gd.set_color(1, Color(0.012, 0.016, 0.04, 0.95))
 	gt.gradient = gd
 	gt.fill_to = Vector2(0, 1)
 	gr.texture = gt
@@ -113,7 +129,7 @@ func yerles() -> void:
 	L = bl + 26
 	R = s.x - br - 26
 	A = s.y
-	btn = {"ates": [Vector2(R - 92, A - 150), 72], "zipla": [Vector2(R - 48, A - 290), 46], "atil": [Vector2(R - 222, A - 82), 50], "yanki": [Vector2(R - 212, A - 212), 50], "nisan": [Vector2(R - 150, A - 330), 42], "motor": [Vector2(R - 340, A - 66), 46], "kullan": [Vector2(R - 350, A - 200), 52], "dur": [Vector2(R - 212, 44), 28]}
+	btn = {"ates": [Vector2(R - 92, A - 150), 72], "zipla": [Vector2(R - 48, A - 290), 46], "atil": [Vector2(R - 222, A - 82), 50], "yanki": [Vector2(R - 212, A - 212), 50], "nisan": [Vector2(R - 150, A - 330), 42], "motor": [Vector2(R - 340, A - 66), 46], "kullan": [Vector2(R - 350, A - 200), 52], "dur": [Vector2(R - 212, 44), 28], "doldur": [Vector2(R - 258, A - 330), 34], "silah": [Vector2(L + 420, A - 58), 62]}
 	mini.size = Vector2(158, 158)
 	mini.position = Vector2(R - 158, 18)
 	dk.position = Vector2(s.x * 0.16, A - 196)
@@ -137,7 +153,7 @@ func _input(e: InputEvent) -> void:
 			for k in btn:
 				if k == "kullan" and ist == null:
 					continue
-				if e.position.distance_to(btn[k][0]) < btn[k][1] + 12:
+				if (Rect2(btn[k][0] - Vector2(110, 46), Vector2(220, 92)).has_point(e.position) if k == "silah" else e.position.distance_to(btn[k][0]) < btn[k][1] + 12):
 					par[e.index] = k
 					o.bas(k)
 					if k in ["ates", "nisan"]:
@@ -200,8 +216,25 @@ func ilerle() -> void:
 		o.mod = "oyun"
 		bitti.call()
 func _process(dt: float) -> void:
-	dut -= dt
-	isabet = maxf(0, isabet - dt * 5)
+	if bol[2] <= 0:
+		dut -= dt
+	isabet = maxf(0, isabet - dt * 4)
+	for q in olaylar.duplicate():
+		q[3] -= dt
+		if q[3] <= 0:
+			olaylar.erase(q)
+	if o.mod == "oyun":
+		bol[2] = float(bol[2]) - dt
+		if tl:
+			tlt -= dt
+			if tlt <= -900.0 or tlt <= 0:
+				if tls:
+					tl.pop_front()
+					tls = false
+				if tl and tlt <= 0:
+					tls = true
+					tlt = 1.4 + tl[0][1].length() * 0.055
+					o.S.cal("konus", -4)
 	ciz.queue_redraw()
 	mini.visible = o.mod == "oyun"
 	if nkc:
@@ -217,6 +250,7 @@ func _process(dt: float) -> void:
 			o.S.cal("konus", -8, 1.4 if lines[li][0] in ["mira", "defne"] else 0.9)
 	perde.material.set_shader_parameter("y", o.yara)
 	perde.material.set_shader_parameter("k", 0.72 if kap.get_child_count() > 0 and o.mod == "panel" else 0.0)
+var tls := false
 func mini_i(a: int, b: int) -> int:
 	return a if a < b else b
 func yz(p: Vector2, t: String, b: int, c := MUR, h := HORIZONTAL_ALIGNMENT_LEFT, g := -1.0, f: Font = null) -> void:
@@ -226,7 +260,7 @@ func yz(p: Vector2, t: String, b: int, c := MUR, h := HORIZONTAL_ALIGNMENT_LEFT,
 func cubuk(p: Vector2, w: float, h: float, v: float, c: Color) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(int(h / 2))
-	sb.bg_color = Color(0.01, 0.06, 0.07, 0.62)
+	sb.bg_color = Color(0.012, 0.016, 0.04, 0.62)
 	ciz.draw_style_box(sb, Rect2(p, Vector2(w, h)))
 	if v > 0.02:
 		var s2 := sb.duplicate()
@@ -238,9 +272,10 @@ func simge(k: String, c: Vector2, r: float, col: Color) -> void:
 	var x := func(a: float, b: float) -> Vector2: return c + Vector2(a, b) * u
 	match k:
 		"ates":
-			ciz.draw_line(x.call(-0.9, 0.9), x.call(0.75, -0.75), col, w * 1.4, true)
-			ciz.draw_colored_polygon([x.call(1.15, -1.15), x.call(0.2, -0.85), x.call(0.85, -0.2)], col)
-			ciz.draw_line(x.call(-0.95, 0.35), x.call(-0.35, 0.95), col, w, true)
+			for i in 3: # üç mermi
+				var bx := -0.72 + i * 0.72
+				ciz.draw_colored_polygon([x.call(bx - 0.24, -0.25), x.call(bx - 0.17, -0.68), x.call(bx, -1.0), x.call(bx + 0.17, -0.68), x.call(bx + 0.24, -0.25)], col)
+				ciz.draw_rect(Rect2(x.call(bx - 0.24, -0.12), Vector2(0.48, 1.05) * u), col)
 		"zipla":
 			ciz.draw_polyline([x.call(-0.8, 0.1), x.call(0, -0.8), x.call(0.8, 0.1)], col, w, true)
 			ciz.draw_polyline([x.call(-0.8, 0.8), x.call(0, -0.1), x.call(0.8, 0.8)], col, w, true)
@@ -255,6 +290,9 @@ func simge(k: String, c: Vector2, r: float, col: Color) -> void:
 			for a in 4:
 				var d := Vector2.RIGHT.rotated(a * PI / 2) * u
 				ciz.draw_line(c + d * 0.45, c + d * 1.1, col, w, true)
+		"doldur":
+			ciz.draw_arc(c, u * 0.85, -PI * 0.35, PI * 1.35, 28, col, w * 1.2, true)
+			ciz.draw_colored_polygon([x.call(-0.15, -1.25), x.call(0.75, -0.75), x.call(-0.1, -0.25)], col)
 		"motor":
 			ciz.draw_colored_polygon([x.call(-1.2, -0.1), x.call(-0.4, -0.35), x.call(0.5, -0.4), x.call(1.3, -0.85), x.call(0.9, 0.15), x.call(0.2, 0.4), x.call(-0.8, 0.35)], col)
 			ciz.draw_line(x.call(-0.8, 0.8), x.call(0.6, 0.8), col, w, true)
@@ -269,23 +307,81 @@ func _ciz() -> void:
 	yz(Vector2(L, 82), gor[1], 24)
 	if gor[2] != "":
 		yz(Vector2(L, 122), gor[2], 30, SU, HORIZONTAL_ALIGNMENT_LEFT, -1, baslik)
-	var hx := s.x * 0.5 - 170
-	cubuk(Vector2(hx, A - 40), 340, 20, o.hp / o.enhp(), MER if o.hp > 30 else Color("ff3322"))
-	cubuk(Vector2(hx, A - 60), 340, 10, o.isi / 100.0, KEH if o.kizgin else Color("3aa79c"))
-	yz(Vector2(hx + 12, A - 24), "Can %d" % ceili(maxf(0, o.hp)), 16)
-	yz(Vector2(hx, A - 70), "Zıpkın soğuyor" if o.kizgin else "%d kredi" % o.K.kredi, 18, KEH, HORIZONTAL_ALIGNMENT_CENTER, 340)
+	# can ve silah paneli
+	var hx := s.x * 0.5 - 150
+	var u: float = clampf(o.hp / o.enhp(), 0, 1)
+	for i in 10:
+		var x := hx + i * 30
+		ciz.draw_colored_polygon([Vector2(x + 6, A - 40), Vector2(x + 32, A - 40), Vector2(x + 26, A - 24), Vector2(x, A - 24)], Color(0.03, 0.04, 0.09, 0.6))
+		var v := clampf(u * 10 - i, 0, 1)
+		if v > 0:
+			ciz.draw_colored_polygon([Vector2(x + 6, A - 40), Vector2(x + 6 + 26 * v, A - 40), Vector2(x + 26 * v, A - 24), Vector2(x, A - 24)], Color("ff3322") if u < 0.3 else MUR)
+	yz(Vector2(hx, A - 48), "%d" % ceili(maxf(0, o.hp)), 22)
+	yz(Vector2(hx, A - 48), "%d kredi" % o.K.kredi, 18, KEH, HORIZONTAL_ALIGNMENT_RIGHT, 304)
+	var Q: Dictionary = Veri.SILAH[o.sil_]
+	var wp: Vector2 = btn.silah[0]
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(0.03, 0.04, 0.09, 0.62)
+	ps.set_corner_radius_all(14)
+	ciz.draw_style_box(ps, Rect2(wp - Vector2(110, 40), Vector2(220, 80)))
+	yz(wp + Vector2(-94, -10), Q.ad, 22, KEH, HORIZONTAL_ALIGNMENT_LEFT, -1, baslik)
+	yz(wp + Vector2(-94, 20), Q.tur, 17, Color(MUR, 0.75))
+	var mk := int(o.mermi_[o.sil_])
+	yz(wp + Vector2(10, 14), "%d" % mk, 42, MER if mk <= o.sarj(o.sil_) * 0.25 else MUR, HORIZONTAL_ALIGNMENT_RIGHT, 86, baslik)
+	if o.K.sil.size() > 1:
+		for i in o.K.sil.size():
+			ciz.draw_circle(wp + Vector2(-88 + i * 14, 31), 4 if o.K.sil[i] == o.sil_ else 2.5, SU if o.K.sil[i] == o.sil_ else Color(MUR, 0.5))
+	if o.dolt > 0:
+		var du_: float = 1.0 - o.dolt / (float(Q.dol) * (1.0 - 0.15 * o.sv("isi")))
+		ciz.draw_arc(s * 0.5, 34, -PI / 2, -PI / 2 + TAU * du_, 40, KEH, 4, true)
 	if pat >= 0:
-		yz(Vector2(s.x * 0.5 - 250, 40), "Bekçi", 26, MUR, HORIZONTAL_ALIGNMENT_CENTER, 500, baslik)
-		cubuk(Vector2(s.x * 0.5 - 250, 52), 500, 18, pat, MER)
+		yz(Vector2(s.x * 0.5 - 250, 40), pata, 26, MUR, HORIZONTAL_ALIGNMENT_CENTER, 500, baslik)
+		cubuk(Vector2(s.x * 0.5 - 250, 52), 500, 14, pat, MER)
+	# nişangâh: saçılmayla açılır
 	var c := s * 0.5
 	var ac: bool = o.kilit != null
-	var cc := MER if ac else Color(MUR, 0.8)
-	ciz.draw_arc(c, 13 if not ac else 10, 0, TAU, 32, cc, 2.2, true)
-	ciz.draw_circle(c, 2.4, cc)
+	var cc := MER if ac else Color(MUR, 0.9)
+	var g: float = 9.0 + o.acilma * 16.0 + minf(8.0, o.hizv.length() * 0.8) + (10.0 if o.sil_ == "pompali" else 0.0) - (5.0 if o.nisan else 0.0)
+	for i in 4:
+		var d := Vector2.RIGHT.rotated(i * PI / 2)
+		ciz.draw_line(c + d * g, c + d * (g + 10), Color(0, 0, 0, 0.5), 5, true)
+		ciz.draw_line(c + d * g, c + d * (g + 10), cc, 2.6, true)
+	ciz.draw_circle(c, 2.2, cc)
 	if isabet > 0:
+		var ic: Color = [Color.WHITE, KEH, MER][isabet_tur]
+		var iu := 14.0 + (1.0 - isabet) * 6.0 + isabet_tur * 3.0
 		for i in 4:
 			var d := Vector2.ONE.normalized().rotated(i * PI / 2)
-			ciz.draw_line(c + d * 16, c + d * 26, Color(1, 1, 1, isabet), 3, true)
+			ciz.draw_line(c + d * iu, c + d * (iu + 11 + isabet_tur * 3), Color(ic, minf(1, isabet * 2)), 3.4, true)
+	var kam: Camera3D = o.kam
+	for q in o.sayi:
+		if not kam.is_position_behind(q[0]):
+			var pp := kam.unproject_position(q[0])
+			yz(pp - Vector2(40, 0), q[1], 30 if q[2] else 22, Color(KEH if q[2] else MUR, minf(1, q[3] * 3)), HORIZONTAL_ALIGNMENT_CENTER, 80, baslik)
+	# vurulduğun yön
+	for q in o.yonv:
+		var f3: Vector3 = q[0] - o.P
+		var aa: float = atan2(f3.x, f3.z) - o.yaw
+		var an := -PI / 2 - aa
+		ciz.draw_arc(c, 150, an - 0.28, an + 0.28, 18, Color(1.0, 0.12, 0.18, minf(1.0, q[1])), 9, true)
+	for i in olaylar.size():
+		var q: Array = olaylar[i]
+		var oa := minf(1, q[3] * 2)
+		yz(Vector2(s.x * 0.5 + 70, A * 0.5 + 60 + i * 28), q[0], 21, Color(KEH if q[2] else MUR, oa))
+		yz(Vector2(s.x * 0.5 + 70, A * 0.5 + 60 + i * 28), "+%d" % q[1], 21, Color(SU, oa), HORIZONTAL_ALIGNMENT_RIGHT, 290)
+	if tl and tls:
+		var kk: Array = Veri.KIM[tl[0][0]]
+		var tw := minf(s.x * 0.52, 820)
+		var tx := s.x * 0.5 - tw / 2
+		var gen := yazi.get_multiline_string_size(tl[0][1], HORIZONTAL_ALIGNMENT_CENTER, tw - 40, 23)
+		ps.bg_color.a = 0.72
+		ciz.draw_style_box(ps, Rect2(tx, A - 168 - gen.y, tw, gen.y + 52))
+		yz(Vector2(tx, A - 142 - gen.y), kk[0], 19, kk[1], HORIZONTAL_ALIGNMENT_CENTER, tw, baslik)
+		ciz.draw_multiline_string(yazi, Vector2(tx + 20, A - 114 - gen.y), tl[0][1], HORIZONTAL_ALIGNMENT_CENTER, tw - 40, 23, -1, MUR)
+	if bol[2] > 0:
+		var ba := minf(1, minf(bol[2], (4.5 - bol[2]) * 2))
+		yz(Vector2(0, A * 0.30), bol[0], 24, Color(KEH, ba), HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		yz(Vector2(0, A * 0.30 + 74), bol[1], 76, Color(MUR, ba), HORIZONTAL_ALIGNMENT_CENTER, s.x, baslik)
 	if hed != null:
 		var h3: Vector3 = hed
 		var k: Camera3D = o.kam
@@ -313,22 +409,21 @@ func _ciz() -> void:
 			nk.call(o.aniyer[i].x, o.aniyer[i].z, SU, 3)
 	if hed != null:
 		nk.call(hed.x, hed.z, KEH, 6)
-	if dut > 0:
+	if dut > 0 and bol[2] <= 0:
 		var ka := minf(1, dut * 2)
 		var ts := 28 if du.length() < 48 else 23
-		ciz.draw_multiline_string_outline(baslik, Vector2(s.x * 0.2, A * 0.24), du, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.6, ts, -1, 7, Color(0.01, 0.05, 0.06, 0.6 * ka))
-		ciz.draw_multiline_string(baslik, Vector2(s.x * 0.2, A * 0.24), du, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.6, ts, -1, Color(MUR, ka))
+		ciz.draw_multiline_string_outline(baslik, Vector2(s.x * 0.2, A * 0.20), du, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.6, ts, -1, 7, Color(0.01, 0.05, 0.06, 0.6 * ka))
+		ciz.draw_multiline_string(baslik, Vector2(s.x * 0.2, A * 0.20), du, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.6, ts, -1, Color(MUR, ka))
 	ciz.draw_circle(cubm, 84, Color(0.02, 0.09, 0.1, 0.32))
 	ciz.draw_arc(cubm, 84, 0, TAU, 48, Color(MUR, 0.35), 2.5, true)
 	ciz.draw_circle(cubm + cub * 58, 34, Color(MUR, 0.72))
 	for k in btn:
-		if k == "kullan":
-			if ist == null:
-				continue
+		if k == "silah" or (k == "kullan" and ist == null):
+			continue
 		var p: Vector2 = btn[k][0]
 		var r: float = btn[k][1]
 		var on: bool = k in par.values() or (k == "nisan" and o.nisan) or (k == "motor" and o.suruyor)
-		var zc := Color(MER, 0.8) if k == "ates" else Color(0.02, 0.1, 0.11, 0.55)
+		var zc := Color(MER, 0.8) if k == "ates" else Color(0.03, 0.04, 0.09, 0.55)
 		if k == "kullan":
 			zc = Color(KEH, 0.95)
 		if on:
@@ -373,7 +468,7 @@ func dugme(t: String, f: Callable, ana := false, acik := true) -> Button:
 	b.custom_minimum_size = Vector2(0, 66)
 	b.add_theme_font_size_override("font_size", 25)
 	b.add_theme_font_override("font", yazi)
-	for q in [["normal", MER if ana else Color(0.09, 0.27, 0.28, 0.95)], ["hover", MER.lightened(0.1) if ana else Color(0.12, 0.34, 0.35, 1)], ["pressed", KEH], ["disabled", Color(0.09, 0.2, 0.21, 0.6)]]:
+	for q in [["normal", MER if ana else Color(0.10, 0.12, 0.24, 0.95)], ["hover", MER.lightened(0.1) if ana else Color(0.15, 0.18, 0.34, 1)], ["pressed", KEH], ["disabled", Color(0.08, 0.09, 0.16, 0.6)]]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = q[1]
 		s.set_corner_radius_all(33)
@@ -427,7 +522,7 @@ func ana() -> void:
 	var b := etiket("Derin Boğaz", 118, MUR, true)
 	b.add_theme_constant_override("outline_size", 0)
 	v.add_child(b)
-	v.add_child(etiket("Yıl 3077. Kent sular altında, su her şeyi hatırlıyor. Sen Mira'sın, yankı kuryesi.", 25))
+	v.add_child(etiket("Yıl 3077. Kardeşinin tabutu boş çıktı. Sen Mira'sın, eski bir tetikçi.", 25))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	v.add_child(h)
@@ -474,7 +569,7 @@ func harita() -> void:
 		t.draw_circle(f.call(o.P.x, o.P.z), 8, Color.WHITE)
 		t.draw_string(yazi, Vector2(0, 40), "Beyaz: sen", 0, 240, 22, MUR)
 		t.draw_string(yazi, Vector2(0, 74), "Turuncu: görev", 0, 240, 22, KEH)
-		t.draw_string(yazi, Vector2(0, 108), "Yeşil: anılar %d/12" % o.K.ani.size(), 0, 245, 22, SU))
+		t.draw_string(yazi, Vector2(0, 108), "Mavi: anılar %d/12" % o.K.ani.size(), 0, 245, 22, SU))
 	panel("Harita", "", [["Kapat", kapat]], t)
 func dukkan() -> void:
 	var g := GridContainer.new()

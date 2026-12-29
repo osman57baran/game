@@ -47,7 +47,11 @@ environment/defaults/default_clear_color=Color(0.02, 0.07, 0.08, 1)
 shader_compiler/shader_cache/enabled=true
 
 [shader_globals]
-g_isik={
+
+g_detay={
+"type": "float",
+"value": 1.0
+}g_isik={
 "type": "sampler2D",
 "value": "res://assets/gen/light.png"
 }

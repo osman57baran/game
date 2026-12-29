@@ -1,32 +1,50 @@
 class_name Veri
-# Hikâye, görevler, geliştirmeler
-const KIM := {"mira": ["Mira", Color("ffe9c4")], "cevat": ["Cevat Usta", Color("ffb45a")], "defne": ["Defne", Color("5fe3cd")], "bekci": ["Bekçi", Color("ff6a4d")], "ses": ["Boğazın sesi", Color("a9f0e2")]}
+# Hikâye, görevler, silahlar, düşmanlar, geliştirmeler
+const KIM := {"mira": ["Mira", Color("ffe9c4")], "cevat": ["Cevat", Color("ffae45")], "defne": ["Defne", Color("4fc3ff")], "yavuz": ["Yavuz", Color("ff5a4d")], "kaan": ["Kaan Sarnıç", Color("ff3a6a")], "deniz": ["Deniz", Color("8fe3ff")], "asker": ["Sarnıç telsizi", Color("ff8a7a")]}
+const EVY := [-29, 12]
 const GOREV := [
-	{"ad": "Soğuk çay", "ode": 150, "adim": [
-		{"t": "konus", "kim": "cevat", "soz": [["cevat", "Çayın soğudu Mira. Üç saattir suya bakıyorsun."], ["mira", "Su bana bakıyor usta. 3077 oldu, hâlâ aynı şeyi fısıldıyor."], ["cevat", "Boğaz unutmaz. Sarnıç Şirketi de tam bu yüzden suyu süzüyor: içindeki anıları toplayıp satıyor."], ["cevat", "Batı mahallesinde bir kapsül düştü. Onlardan önce al getir. Motor düğmesine bas, Pereme yanına gelir."]]},
-		{"t": "topla", "yazi": "Düşen kapsülü bul", "yer": [[-120, 80]], "dusman": []},
-		{"t": "vur", "yazi": "Fener dronlarını düşür", "dusman": ["drone", "drone", "drone"], "soz": [["mira", "Fenerler yandı. Demek ki Sarnıç da kapsülün peşinde."]]},
-		{"t": "konus", "kim": "cevat", "yazi": "Kapsülü Cevat Usta'ya götür", "soz": [["mira", "Kapsülün içinde bir çocuk sesi var. Vapur sayıyor."], ["cevat", "O vapurlar bin yıl önce battı. Bu kayıt, suyun kendi hafızası."], ["cevat", "Yandaki klinikte Defne'yi bul. Kredin varsa sana birkaç parça da takar."]]}]},
-	{"ad": "Üç yankı", "ode": 260, "adim": [
-		{"t": "konus", "kim": "defne", "soz": [["defne", "Tek kapsül bir kelime eder. Bana cümle lazım."], ["mira", "Kaç kelime?"], ["defne", "Üç tane daha. Başlarında Sarnıç nöbetçileri var. Yankı dalganı kullan, devreleri sudan korkar."]]},
-		{"t": "topla", "yazi": "Yankı kapsüllerini topla", "yer": [[-80, -80], [-120, -160], [-200, 0]], "dusman": ["drone", "guard", "guard"]},
-		{"t": "konus", "kim": "defne", "yazi": "Kapsülleri Defne'ye götür", "soz": [["defne", "Dinle: \"Kapağı açın.\" Hepsi aynı şeyi söylüyor."], ["mira", "Hangi kapağı?"], ["defne", "Kentin altındaki sarnıcın kapağını. Bin yıldır su değil, hafıza biriktiriyor."]]}]},
-	{"ad": "Akıntıya karşı", "ode": 320, "adim": [
-		{"t": "konus", "kim": "cevat", "soz": [["cevat", "Sarnıç frekansı her gece değiştiriyor. Yeni anahtar, akıntıdaki ışıklı kapılarda."], ["cevat", "Akıntı dönmeden hepsinden geçmen gerek. Motorla, durmadan."]]},
-		{"t": "yaris", "yazi": "Kapılardan geç", "sure": 95.0, "yer": [[14, 40], [32, 90], [14, 150], [-10, 205], [22, 150], [36, 95], [10, 0], [-14, -60], [-19, -120], [8, -200]]},
-		{"t": "konus", "kim": "cevat", "yazi": "Cevat Usta'ya dön", "soz": [["cevat", "Seni kıyıdan izledim. Babam o akıntıda üç tekne batırdı."], ["mira", "Anahtar bende. Sıra rölelerde."]]}]},
-	{"ad": "Sessiz röleler", "ode": 480, "adim": [
-		{"t": "konus", "kim": "defne", "soz": [["defne", "Doğu yakasında üç röle var. Sarnıç'ın kapısını onlar tutuyor."], ["defne", "Yanında dur, anahtar işlesin. Başladığın an herkes yerini bilecek."], ["mira", "Zaten biliyorlar."]]},
-		{"t": "hack", "yazi": "Röleyi sustur: çemberde kal", "yer": [[120, 80], [80, 0], [160, -40]], "dusman": ["guard", "drone", "guard", "drone", "heavy"]},
-		{"t": "konus", "kim": "defne", "yazi": "Defne'ye haber ver", "soz": [["defne", "Kapı açıldı. Ama içeride bir şey uyandı."], ["defne", "Sarnıç'ı koruyan makine. Adı Bekçi. Gitmeden parçalarını yenile, dönüşü uzun."]]}]},
-	{"ad": "Bekçi", "ode": 1000, "adim": [
-		{"t": "git", "yazi": "Kuledeki meydana git", "yer": [[120, -120]], "r": 24.0},
-		{"t": "patron", "yazi": "Bekçi'yi durdur", "soz": [["bekci", "KURYE. TESLİMATIN REDDEDİLDİ."], ["mira", "İmza istemiyorum. Kapağı aç."], ["bekci", "HAFIZA MÜLKTÜR. MÜLK KORUNUR."]]},
-		{"t": "karar", "yazi": "Sarnıcın kapağına ulaş", "yer": [[120, -120]]}]}]
-const SON := {"soz": [["ses", "Bin yıldır sayıyorum. Vapurları, martıları, veda edenleri."], ["ses", "Beni açarsan herkes hatırlar. İyi olanı da, acıyı da."], ["mira", "Ya kapalı bırakırsam?"], ["ses", "O zaman yalnız sen bilirsin. Ve ben susarım."]],
+	{"ad": "Boş tabut", "ode": 150, "adim": [
+		{"t": "konus", "kim": "cevat", "yazi": "Cevat'la konuş", "soz": [["cevat", "Otur Mira. Ayakta dinlenecek şey değil bu."], ["mira", "İki yıldır oturuyorum usta. Söyle."], ["cevat", "Sarnıç'ın çöpünden bir hafıza çipi çıktı. İçinde kardeşinin sesi var."], ["mira", "Deniz öldü. Tabutunu ben taşıdım."], ["cevat", "Tabut boştu kızım. Bu kayıt dünden."], ["deniz", "Abla, beni duyuyorsan... kulenin altındayım. Çok vaktim kalmadı."], ["mira", "Deniz."]]},
+		{"t": "savas", "yazi": "Sarnıç'ın adamlarını indir", "yer": EVY, "dalga": [["asker", "asker"], ["asker", "asker", "kasap"]], "tel": [["cevat", "Çipi izlemişler, geliyorlar! Bariyerlerin arkasına geç!"], ["asker", "Hedef iskelede. Çipi alın, kadını bırakmayın."]]},
+		{"t": "konus", "kim": "cevat", "yazi": "Cevat'a dön", "soz": [["cevat", "Elin hiç paslanmamış. Sarnıç senin gibisini bir daha yetiştiremedi."], ["mira", "Ben o işi bıraktım usta."], ["cevat", "Bugün yine başladın. Defne'ye git, klinik hemen yanda. Çipi ancak o okur."]]}]},
+	{"ad": "Kafanın içinde", "ode": 250, "adim": [
+		{"t": "konus", "kim": "defne", "yazi": "Defne'ye çipi götür", "soz": [["defne", "Sarnıç insanların anılarını söküp zenginlere satıyor. Bunu herkes biliyor."], ["defne", "Bilinmeyen şu: bütün o anılar canlı bir beyinden geçiyor. Makinenin adı Bekçi."], ["mira", "Kimin beyni?"], ["defne", "Kardeşinin. Kayıtta nabzı var. En fazla iki günü kalmış."], ["mira", "O zaman bu gece giriyorum."], ["defne", "Tabancayla giremezsin. Batıdaki depoda asker tüfeği ve kulenin planı var. Önce onları al."]]},
+		{"t": "git", "yazi": "Sarnıç deposuna git", "yer": [[-120, 80]], "r": 30.0, "tel": [["defne", "Motorunu çağır, yürüyerek sabahı bulursun."]]},
+		{"t": "savas", "yazi": "Depoyu temizle", "yer": [-120, 80], "dalga": [["asker", "asker", "asker"], ["asker", "kasap", "kasap", "asker"]], "tel": [["yavuz", "Bu tetiği tanırım. Mira? Sen misin lan?"], ["mira", "Yavuz. Hâlâ onların köpeğisin demek."], ["yavuz", "Maaşı iyi. Çocuklar, dikkat edin. Bunu ben eğittim."]], "ver": "tufek"},
+		{"t": "topla", "yazi": "Kule planını al", "yer": [[-120, 80]], "dusman": []},
+		{"t": "konus", "kim": "defne", "yazi": "Planı Defne'ye götür", "soz": [["defne", "Kulenin kapısı şifreli. Şifre her gece bir konvoyla taşınıyor."], ["mira", "Konvoy nereden geçiyor?"], ["defne", "Sudan. Yirmi dakikaya kalkıyor."]]}]},
+	{"ad": "Konvoy", "ode": 350, "adim": [
+		{"t": "yaris", "yazi": "Sinyali kaçırma: halkalardan geç", "sure": 95.0, "yer": [[14, 40], [32, 90], [14, 150], [-10, 205], [22, 150], [36, 95], [10, 0], [-14, -60], [-19, -120], [8, -200]], "tel": [["defne", "Konvoy her halkada sinyal bırakıyor. Hepsini topla, şifre tamamlansın."]]},
+		{"t": "savas", "yazi": "Pusuyu yar", "yer": null, "dalga": [["drone", "drone", "asker"], ["agir", "asker", "asker"]], "tel": [["defne", "Şifre bende! Ama seni gördüler, kıyıya çık!"], ["asker", "Ağır birlik yolda. Kimse canlı kalmasın."]], "ver": "pompali"},
+		{"t": "konus", "kim": "kaan", "yazi": "Gelen çağrıyı aç", "holo": true, "soz": [["kaan", "Mira Hanım. Ben Kaan Sarnıç. Adamlarımı harcıyorsunuz."], ["mira", "Kardeşimi ver, gerisini saymayalım."], ["kaan", "Kimse onu kaçırmadı. Sözleşmeyi kendi imzaladı. Sizin hastane borcunuz için."], ["mira", "Yalan."], ["kaan", "Belgede bir de tanık imzası var. O adamı tanıyorsunuz. İyi geceler."]]}]},
+	{"ad": "Eski ortak", "ode": 500, "adim": [
+		{"t": "git", "yazi": "Yavuz'un bıraktığı konuma git", "yer": [[-120, 0]], "r": 24.0, "tel": [["yavuz", "Tanığı merak ediyorsan batı kavşağına gel. Tek başına."], ["defne", "Tuzak bu."], ["mira", "Biliyorum."]]},
+		{"t": "patron", "tur": "yavuz", "yazi": "Yavuz'u indir", "yer": [-120, 0], "soz": [["yavuz", "On yıl sırt sırta çalıştık. Bir kere bile dönüp bakmadın."], ["mira", "Deniz'i sen mi götürdün?"], ["yavuz", "Emirdi. Çok bağırdı. Hep seni çağırdı."], ["mira", "Bunu söylemeyecektin."]]},
+		{"t": "konus", "kim": "defne", "yazi": "Defne'ye dön", "ver": "rayli", "soz": [["defne", "Yavuz'un telefonunu açtım. Tanığın imzası burada."], ["mira", "Kim?"], ["defne", "Mira... önce şu silahı al. Sonra bak."], ["mira", "Bu Cevat'ın el yazısı."]]}]},
+	{"ad": "Soğuk çay", "ode": 600, "adim": [
+		{"t": "konus", "kim": "cevat", "yazi": "Cevat'la yüzleş", "soz": [["cevat", "Yüzünden belli. Öğrenmişsin."], ["mira", "Deniz'i kaça sattın?"], ["cevat", "Üç yüz bin. Torunum masadaydı, para bulamadım. Altı ay sürer, sağ döner dediler."], ["mira", "İki yıl her gece yanımda oturdun. Çayımı tazeledin."], ["cevat", "Çipi de ben buldum sana. İki yıl aradım. Başka türlü yüzüne bakamazdım."]]},
+		{"t": "secim", "yazi": "Cevat'a ne diyeceksin?", "bas": "Cevat'a ne diyeceksin?", "met": "Silahın elinde. Cevat kaçmıyor.", "sec": [["Affetmiyorum ama bana yardım et", "yardim"], ["Bir daha karşıma çıkma", "kov"]]},
+		{"t": "hack", "yazi": "Röleyi sustur: çemberde kal", "yer": [[120, 80], [80, 0], [160, -40]], "dusman": ["asker", "drone", "asker", "kasap", "nisanci", "asker"], "tel": [["defne", "Kulenin kalkanını üç röle besliyor. Yanlarında dur, ben içeriden kapatayım."]]},
+		{"t": "konus", "kim": "defne", "yazi": "Defne ile son kez konuş", "soz": [["defne", "Kalkan indi. Kulenin önünde kalan bütün adamlarını topluyorlar."], ["mira", "İyi. Tek tek aramam."], ["defne", "Mira, Deniz'i makineden ayırırsan seni hatırlamayabilir."], ["mira", "Ben onu hatırlıyorum. Yeter."]]}]},
+	{"ad": "Kule", "ode": 800, "adim": [
+		{"t": "git", "yazi": "Kule meydanına gir", "yer": [[120, -120]], "r": 34.0},
+		{"t": "savas", "yazi": "Meydanı temizle", "yer": [120, -120], "dalga": [["asker", "asker", "nisanci", "asker"], ["kasap", "kasap", "kasap", "asker", "drone"], ["agir", "nisanci", "asker", "asker"]], "yardim": true, "tel": [["kaan", "Kapıyı kapatın. Kadını meydanda bitirin."]]}]},
+	{"ad": "Bekçi", "ode": 1500, "adim": [
+		{"t": "patron", "tur": "boss", "yazi": "Bekçi'yi durdur", "yer": [120, -120], "soz": [["kaan", "Makineyi vurursan kardeşini vurursun. Akıllı ol."], ["deniz", "Abla, onu dinleme. Kabuğu kır. Ben içerideyim, dayanırım."], ["mira", "Kapat gözünü Deniz. Bitince ben açarım."]]},
+		{"t": "karar", "yazi": "Kardeşine ulaş", "yer": [[120, -120]]}]}]
+const SON := {"soz": [["deniz", "Geldin."], ["mira", "Geç kaldım."], ["deniz", "Abla, bak. Bütün kentin anıları burada, elimin altında."], ["deniz", "Beni çekersen hepsi silinir. Sarnıç biter. Ben de seni unuturum."], ["deniz", "Bırakırsan hepsini sahiplerine geri yollarım. Ama buradan çıkamam."]],
 	"a":
-		["Kapağı aç", "Hatırlayan kent", "O gece musluklardan masallar aktı. Biri hiç tanımadığı dedesinin sesini duydu, biri bin yıllık bir özür işitti. Sarnıç Şirketi sabaha kalmadı. Kent ağladı, sonra çay koydu."],
+		["Fişi çek, onu eve götür", "Yabancı", "Deniz gözünü açtı ve sana ilk kez görür gibi baktı. Adını sordu. Söyledin. Sarnıç'ın kulesi o gece karardı. Her sabah iskelede ona aynı hikâyeyi baştan anlatıyorsun. Bugün ilk kez, sonunu senden önce söyledi."],
 	"b":
-		["Sessizliği seç", "Tek tanık", "Kapak kapalı kaldı. Su sustu, Sarnıç'ın satacak anısı bitti. Mira her sabah iskeleye iniyor ve bin yılı alçak sesle anlatıyor. Bazen bir martı duruyor, dinliyor."]}
-const PARCA := [["can", "Mercan kalp", "Can +30"], ["guc", "Zıpkın bobini", "Hasar +%25"], ["isi", "Tuzlu soğutucu", "Zıpkın geç ısınır"], ["atil", "Yay tendon", "Atılma çabuk dolar"], ["yanki", "Derin yankı", "Dalga geniş ve çabuk"], ["motor", "Pereme motoru", "Azami hız +%14"]]
-const ANI := ["\"Düdük üç kez çalarsa eve dön demekti.\"", "\"Simidin yarısı benim, yarısı martının.\"", "\"Su yükseldiğinde piyanoyu üst kata taşıdık. Sonra bir üst kata daha.\"", "\"Kubbeyi yaptıklarında yağmuru özledik. Kırılınca kimse şemsiye bulamadı.\"", "\"Ay çatladığı gece herkes sokaktaydı. Kimse konuşmadı.\"", "\"Annem denizi kavanozda saklardı.\"", "\"Bu sokağın adını üç kez değiştirdiler. Kediler eskisini biliyor.\"", "\"Sarnıç bana düğünümü sattı. Geri alamadım, çok pahalıydı.\"", "\"Robotlar da üşür mü, diye sordu kızım. Fenere atkı ördük.\"", "\"Lodos esince kapıları açın, haber getirir.\"", "\"Son balıkçı oltasını bıraktı, yerine bir mikrofon sarkıttı.\"", "\"Bunu dinliyorsan, su hâlâ hatırlıyor.\""]
+		["Bağlı bırak, anıları geri versin", "Kentin sesi", "Sabaha karşı herkes aynı anda uyandı. Satılmış düğünler, unutulmuş anneler, çalınmış çocukluklar yerine döndü. Kaan Sarnıç kendi yaptıklarını hatırladı ve kuleden inmedi. Bazı geceler sokaktaki hoparlörler cızırdıyor: \"Abla, çayın soğudu.\""],
+	"yardim": "Cevat dükkânı sana bıraktı. Tezgâhta iki bardak duruyor.", "kov": "Cevat'ın iskelesi boş. Kimse nereye gittiğini sormadı."}
+# hız: iki atış arası sn, sac: saçılma, tepme: geri tepme, it: düşerken savurma
+const SILAH := {
+	"tabanca": {"model": "tabanca", "ad": "Martı", "tur": "Tabanca", "has": 30.0, "hiz": 0.20, "sarj": 14, "dol": 1.05, "sac": 0.006, "tepme": 0.85, "it": 3.4, "n": 1, "men": 70.0, "ses": "ates_tabanca", "zum": 44.0, "uc": Vector3(0, 0.053, 0.23), "on": Vector3(0.012, -0.035, 0.012)},
+	"tufek": {"model": "tufek", "ad": "Poyraz", "tur": "Taarruz tüfeği", "has": 21.0, "hiz": 0.092, "sarj": 34, "dol": 1.5, "sac": 0.012, "tepme": 0.5, "it": 3.0, "n": 1, "men": 90.0, "ses": "ates_tufek", "zum": 42.0, "iki": true, "uc": Vector3(0, 0.06, 0.64), "on": Vector3(0, 0.022, 0.30)},
+	"pompali": {"model": "pompali", "ad": "Lodos", "tur": "Pompalı", "has": 17.0, "hiz": 0.72, "sarj": 7, "dol": 1.8, "sac": 0.055, "tepme": 2.0, "it": 7.5, "n": 9, "men": 34.0, "ses": "ates_pompali", "zum": 46.0, "iki": true, "uc": Vector3(0, 0.068, 0.62), "on": Vector3(0, 0.0, 0.33)},
+	"rayli": {"model": "rayli", "ad": "Fener", "tur": "Raylı tüfek", "has": 170.0, "hiz": 1.0, "sarj": 5, "dol": 1.8, "sac": 0.0, "tepme": 2.2, "it": 9.0, "n": 1, "men": 160.0, "ses": "ates_rayli", "zum": 22.0, "del": true, "iki": true, "uc": Vector3(0, 0.06, 0.82), "on": Vector3(0, 0.005, 0.30)},
+	"mini": {"model": "mini", "ad": "", "tepme": 0.35, "iki": true, "uc": Vector3(0, 0.05, 0.66), "on": Vector3(0, -0.01, 0.24)},
+	"bicak": {"model": "bicak", "ad": "", "tepme": 0.0, "bicak": true, "uc": Vector3(0, 0, 0.7), "on": Vector3.ZERO}}
+const PARCA := [["can", "Titanyum kaburga", "Can +30"], ["guc", "Bilek dengeleyici", "Silah hasarı +%15"], ["isi", "Hızlı şarjör", "Şarjör +%25, değişim çabuk"], ["atil", "Yay tendon", "Atılma çabuk dolar"], ["yanki", "Şok bobini", "Şok dalgası geniş ve sert"], ["motor", "Pereme motoru", "Azami hız +%14"]]
+const ANI := ["\"Düdük üç kez çalarsa eve dön demekti.\"", "\"Simidin yarısı benim, yarısı martının.\"", "\"Su yükseldiğinde piyanoyu üst kata taşıdık. Sonra bir üst kata daha.\"", "\"Kubbeyi yaptıklarında yağmuru özledik. Kırılınca kimse şemsiye bulamadı.\"", "\"Ay çatladığı gece herkes sokaktaydı. Kimse konuşmadı.\"", "\"Annem denizi kavanozda saklardı.\"", "\"Bu sokağın adını üç kez değiştirdiler. Kediler eskisini biliyor.\"", "\"Sarnıç bana düğünümü sattı. Geri alamadım, çok pahalıydı.\"", "\"Ablam tetikçiydi. Bana hep kurye olduğunu söyledi. Ben de hep inandım.\"", "\"Lodos esince kapıları açın, haber getirir.\"", "\"Altı ay dediler. Duvara çentik atmayı iki yüzde bıraktım.\"", "\"Bunu dinliyorsan abla, hâlâ buradayım.\""]

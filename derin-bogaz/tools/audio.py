@@ -71,4 +71,22 @@ def arp(ns,g,l):
 save('topla',tail(arp([74,78,81],.07,.5),.4));save('gorev',tail(arp([62,66,69,74,75,78,81],.1,1.1),.5));save('arayuz',arp([79],.01,.09));save('konus',osc(300,L(.05),'tri')*env(L(.05),.004,.014))
 n=L(.6);save('isindi',nz(n,4200,'high')*env(n,.01,.16));n=L(1);save('bin',osc(sw(48,190,n),n,'saw')*env(n,.05,.3)*.5+nz(n,[300,1800])*env(n,.05,.2)*.5)
 n=L(1.1);save('darbe',tail(np.tanh(2.4*(osc(sw(95,24,n),n)*env(n,.002,.3)+nz(n,600,'low')*env(n,.002,.15)))));n=L(.16);save('hack',osc(sw(500,760,n),n)*env(n,.01,.04))
+# --- silahlar ve isabet: patlama + gövde + mekanik + yankı kuyruğu
+def silah(ad,par,gov,kuy,l,k,mek=0,sert=2.6):
+    n=L(l);x=nz(n,[1200,9000])*env(n,.0004,par)*1.5+nz(n,[180,1400])*env(n,.0006,gov)*1.6+osc(sw(230,46,n),n)*env(n,.0005,gov*1.5)*1.5+nz(n,500,'low')*env(n,.001,gov*2)*1.3
+    if mek: j=L(mek);m=L(.05);x[j:j+m]+=nz(m,[2200,7000])*env(m,.0004,.006)*.5+osc(1850,m,'tri')*env(m,.0004,.01)*.2
+    save(ad,tail(np.tanh(sert*x),k,kuy))
+silah('ates_tabanca',.016,.045,.7,.28,.22,.07);silah('ates_tufek',.012,.032,.6,.22,.20,.045,2.9);silah('ates_pompali',.035,.10,1.1,.5,.34,.0,3.2);silah('ates_dusman',.010,.030,.8,.2,.34,.0,2.2)
+n=L(.9);save('ates_rayli',tail(np.tanh(2*(osc(sw(2600,60,n),n,'saw')*env(n,.001,.12)+nz(n,[700,8000])*env(n,.001,.07)*1.3+osc(sw(120,30,n),n)*env(n,.001,.25)*1.6)),.45,1.2))
+x=np.zeros(L(.95))
+for t_,f_,g_ in((0,2100,.8),(.30,1500,.6),(.62,900,1.),(.68,2600,.9)): m=L(.09);i=L(t_);x[i:i+m]+=(nz(m,[f_*.6,f_*2.4])*env(m,.0005,.012)+osc(f_,m,'tri')*env(m,.0005,.012)*.3+nz(m,400,'low')*env(m,.001,.02)*.6)*g_
+save('doldur',x)
+n=L(.16);save('etli',np.tanh(1.8*(nz(n,900,'low')*env(n,.0008,.03)*2+nz(n,[1200,4200])*env(n,.0006,.012)*.7+osc(sw(190,70,n),n)*env(n,.001,.04))))
+n=L(.32);save('kafa',np.tanh(1.7*(nz(n,1100,'low')*env(n,.0006,.03)*1.8+nz(n,[2500,8000])*env(n,.0004,.018)))+osc(2350,n)*env(n,.0006,.07)*.55+osc(3525,n)*env(n,.0006,.05)*.3)
+n=L(.5);save('olum',np.tanh(1.5*(osc(sw(150,38,n),n)*env(n,.001,.13)*1.5+nz(n,700,'low')*env(n,.002,.07)))+osc(sw(1200,1800,n),n)*env(n,.004,.05)*.25)
+n=L(.25);save('vizz',nz(n,[2500,6500])*np.exp(-((np.arange(n)/n-.4)/.13)**2)*np.linspace(1,.3,n)+osc(sw(3400,1300,n),n)*np.exp(-((np.arange(n)/n-.4)/.1)**2)*.25)
+n=L(.35);save('sekme',osc(sw(3800,1500,n),n)*env(n,.001,.08)*.6+nz(n,3500,'high')*env(n,.0005,.01))
+n=L(.25);save('yumruk',np.tanh(2.2*(osc(sw(160,45,n),n)*env(n,.001,.06)*1.5+nz(n,1500,'low')*env(n,.001,.025))))
+n=L(.4);save('kalkan',osc(1400,n,'tri')*env(n,.001,.09)+osc(2110,n)*env(n,.001,.12)*.6+nz(n,[2000,6000])*env(n,.001,.02))
+n=L(.5);save('hedef',(osc(sw(900,1700,n),n)+.4*osc(sw(1800,3400,n),n))*np.linspace(0,1,n)**.5*np.minimum((n-np.arange(n))/SR/.05,1))
 print(os.popen('du -sh assets/audio').read())

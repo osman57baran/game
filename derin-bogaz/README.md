@@ -4,7 +4,8 @@
 
 ## Yapı
 - `scripts/` oyun kodu, `shaders/` gölgelendiriciler
-- `tools/city.py` kenti ve ışık haritasını, `tools/chars.py` karakterleri, `tools/audio.py` müzik ve efektleri üretir
+- `tools/city.py` kenti ve ışık haritasını, `tools/chars.py` silah ve makineleri, `tools/insan.py` insanları, `tools/audio.py` müzik ve efektleri üretir
+- `tools/blender_yap.py` araba, siper ve otomatı modeller; cephe ve kaldırım için displacement, normal, AO, PBR haritalarını pişirir (`pip install bpy`)
 - `tools/bake.gd` bunları Godot kaynaklarına çevirir (`assets/bake`)
 
 ## Derleme
@@ -17,5 +18,7 @@ Python: numpy, scipy, scikit-image, pillow, fast-simplification. İmza için `GO
 
 Test: `godot --headless --fixed-fps 30 -- --test=oyna` hikâyeyi baştan sona dener.
 
+`tools/insan.py` MakeHuman veri klasörünü bekler; yolları dosyanın başındadır. Dokular içe aktarıldıktan sonra `tools/ice_aktar.sh` çalıştırılıp yeniden içe aktarılmalı.
+
 ## Kaynaklar
-Taş, tuğla, sıva dokuları ve küçük sokak eşyaları: Poly Haven (CC0). Yazı tipleri: Unbounded, Figtree (SIL OFL). Kent, karakterler, hikâye, müzik ve efektler bu proje için üretildi.
+Taş, tuğla, sıva dokuları ve küçük sokak eşyaları: Poly Haven (CC0). İnsan anatomisi, ten, saç ve giysi tabanı: MakeHuman (CC0). Yazı tipleri: Unbounded, Figtree (SIL OFL). Kent, karakterler, hikâye, müzik ve efektler bu proje için üretildi.
