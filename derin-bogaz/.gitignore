@@ -1,0 +1,6 @@
+.godot/
+assets/gen/*.bin
+*.apk
+*.idsig
+*.keystore
+__pycache__/
